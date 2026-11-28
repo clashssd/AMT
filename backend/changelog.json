@@ -1,8 +1,18 @@
 {
-  "version": "1.1.21",
+  "version": "1.1.22",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.22",
+      "date": "2026-11-29",
+      "title": "FIX: PROVIDERS_FILE abspath-нормализация (убран double-dir key_file баг)",
+      "changes": [
+        "PROVIDERS_FILE теперь обёрнут в os.path.abspath(...) — относительный env AMT_PROVIDERS_FILE больше не приводит к backend\\backend\\providers.key (FileNotFoundError).",
+        "ProviderStore.key_file корректно落在 в каталог providers.json, даже при запуске из произвольного cwd.",
+        "Новые regression тесты: tests/test_providers_file_abspath.py (2 теста: abspath normalization + key_file no double dir)."
+      ]
+    },
     {
       "version": "1.1.21",
       "date": "2026-11-29",

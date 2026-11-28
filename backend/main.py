@@ -433,7 +433,12 @@ KEYS_FILE = os.environ.get("AMT_KEYS_FILE") or os.path.join(os.path.dirname(__fi
 keys_mgr = KeyManager(KEYS_FILE)
 
 # ===== МЕДИА-ПРОВАЙДЕРЫ (шаблоны) =====
-PROVIDERS_FILE = os.environ.get("AMT_PROVIDERS_FILE") or os.path.join(os.path.dirname(__file__), "providers.json")
+# Нормализуем через abspath: если AMT_PROVIDERS_FILE задан как относительный
+# (например, "backend/providers.json" при cwd=backend), abspath не удвоит
+# каталог и ProviderStore корректно вычислит key_file рядом с файлом.
+PROVIDERS_FILE = os.path.abspath(
+    os.environ.get("AMT_PROVIDERS_FILE") or os.path.join(os.path.dirname(__file__), "providers.json")
+)
 providers_store = ProviderStore(PROVIDERS_FILE)
 
 

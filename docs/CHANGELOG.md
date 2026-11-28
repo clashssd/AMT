@@ -9,7 +9,12 @@
 
 ---
 
-## 1.1.21 — текущий (2026-11-29)
+## 1.1.22 — текущий (2026-11-29)
+
+- FIX: `PROVIDERS_FILE` теперь обёрнут в `os.path.abspath(...)` — относительный env `AMT_PROVIDERS_FILE` больше не приводит к `backend\backend\providers.key` (FileNotFoundError). `ProviderStore.key_file` корректно ложится в каталог `providers.json` даже при запуске из произвольного cwd.
+- Новые regression тесты: `tests/test_providers_file_abspath.py` (abspath normalization + key_file no double dir).
+
+## 1.1.21 — (2026-11-29)
 
 - i2i (image-to-image): нормализация `ref_image_b64` ДО b64-операций — raw bytes кодируются в b64, data-URI prefix снимается, пробелы/переносы удаляются. Устранён баг «Incorrect padding».
 - Подтверждено live: agnes-хаб принимает И raw base64 И data-URI в `extra_body.image` — теперь любой формат работает.

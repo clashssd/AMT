@@ -1,8 +1,19 @@
 {
-  "version": "1.1.20",
+  "version": "1.1.21",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.21",
+      "date": "2026-11-29",
+      "title": "i2i (image-to-image): нормализация ref_image_b64 (bytes/b64/data-URI) перед b64-операциями",
+      "changes": [
+        "generate_image_ref: входной ref_image_b64 нормализуется ДО base64.b64decode — raw bytes б64-кодируются, data-URI prefix (data:image/...;base64,) снимается, пробелы/переносы удаляются. Устранён баг 'Incorrect padding' при передаче сырых байтов.",
+        "Подтверждено live: agnes-хаб принимает И raw base64 И data-URI в extra_body.image — теперь любой формат работает.",
+        "Новые regression тесты: tests/test_media_i2i_ref_normalization.py (raw bytes + data-URI string).",
+        "29 media/i2i тестов зелёные."
+      ]
+    },
     {
       "version": "1.1.20",
       "date": "2026-11-29",

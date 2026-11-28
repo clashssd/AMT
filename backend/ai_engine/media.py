@@ -967,13 +967,26 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
     try:
         with _client(proxy, timeout=300.0) as c:
             if ref_image_b64:
+                # Defensive: ref_image_b64 can arrive as str (normal) or bytes (rare).
+                # Normalize to a clean raw base64 string, stripping any data: prefix.
+                _ref_in = ref_image_b64
+                if isinstance(_ref_in, bytes):
+                    # Caller passed raw bytes — encode to base64.
+                    ref_image_b64 = base64.b64encode(_ref_in).decode("ascii")
+                else:
+                    # String: strip data: URI prefix if present.
+                    ref_image_b64 = _ref_in.strip()
+                    if ref_image_b64.startswith("data:"):
+                        # data:image/png;base64,<value> -> <value>
+                        _comma = ref_image_b64.find(",")
+                        if _comma != -1:
+                            ref_image_b64 = ref_image_b64[_comma + 1:]
+                    # Remove any whitespace/newlines that could break b64decode.
+                    ref_image_b64 = "".join(ref_image_b64.split())
+                # Now ref_image_b64 is a clean raw base64 string.
                 raw = base64.b64decode(ref_image_b64)
                 # Чистый base64 (без data:-префикса) для agnes extra_body.image.
-                # ref_image_b64 приходит из _clean_ref_base64 (уже чистый), но
-                # дефензивно отрезаем возможный data:-префикс.
                 _clean_ref = ref_image_b64
-                if _clean_ref.startswith("data:"):
-                    _clean_ref = _clean_ref.split(",", 1)[1] if "," in _clean_ref else _clean_ref
                 out = _run_ref(c, raw, _clean_ref)
                 if out.get("ok"):
                     return out

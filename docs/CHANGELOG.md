@@ -9,7 +9,13 @@
 
 ---
 
-## 1.1.20 — текущий (2026-11-29)
+## 1.1.21 — текущий (2026-11-29)
+
+- i2i (image-to-image): нормализация `ref_image_b64` ДО b64-операций — raw bytes кодируются в b64, data-URI prefix снимается, пробелы/переносы удаляются. Устранён баг «Incorrect padding».
+- Подтверждено live: agnes-хаб принимает И raw base64 И data-URI в `extra_body.image` — теперь любой формат работает.
+- Новые regression тесты: `tests/test_media_i2i_ref_normalization.py`.
+
+## 1.1.20 — (2026-11-29)
 
 - Per-kind активные провайдеры: можно активировать разных провайдеров для картинок/видео/аудио одновременно (`activeByKind`).
 - 3 отдельных поля моделей в форме провайдера (default_image_model / default_video_model / default_audio_model).

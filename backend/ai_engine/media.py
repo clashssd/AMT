@@ -896,9 +896,18 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
         return {"ok": False, "code": "error", "error": "Не получено изображение"}
 
     def _is_transient(out: dict) -> bool:
-        # Транзитные ошибки провайдера («Failed to reach upstream», 5xx) — ретраим.
+        # Транзитные ошибки АГРЕГАТОРА провайдера («Failed to reach upstream»,
+        # «please retry», 502/504 gateway) — ретраим, т.к. это сбой хаба, а не
+        # ответ модели. ЛЯГИС-статусы (4xx, 400/401/404/503 «нет endpoint») НЕ
+        # транзитные — это «провайдер не поддерживает», ретраить бессмысленно.
         s = str(out.get("error", ""))
-        return "upstream" in s.lower() or s.startswith("5")
+        low = s.lower()
+        if "upstream" in low or "retry later" in low or "service temporarily unavailable" in low:
+            return True
+        # 502/504 — классические транзитные gateway-статусы агрегатора.
+        if low.startswith("502 ") or low.startswith("504 "):
+            return True
+        return False
 
     def _try_agnes_ref(client, ref_b64: str) -> dict:
         # Agnes: image-to-image через extra_body (RAW base64 или публичный URL).
@@ -954,11 +963,17 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                                               json=jbody))
 
     def _run_ref(client, raw: bytes, ref_b64: str) -> dict:
+        # Provider-neutral retry loop: on transient upstream errors (5xx /
+        # "Failed to reach upstream"), re-attempt the ref path (edits + agnes
+        # extra_body) up to 3 times with backoff, so a momentary hub blip does
+        # not surface to the user. Non-transient errors return immediately.
         out = _try_edits(client, raw)
         if out.get("ok") is False and is_agnes:
             out = _try_agnes_ref(client, ref_b64)
-        if out.get("ok") is False and _is_transient(out):
-            time.sleep(2.0)
+        attempt = 1
+        while out.get("ok") is False and _is_transient(out) and attempt < 3:
+            attempt += 1
+            time.sleep(2.0 * attempt)  # backoff: 4s, 6s
             out = _try_edits(client, raw)
             if out.get("ok") is False and is_agnes:
                 out = _try_agnes_ref(client, ref_b64)
@@ -990,10 +1005,20 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                 out = _run_ref(c, raw, _clean_ref)
                 if out.get("ok"):
                     return out
+                # Still transient after retries → hub blip; surface it (don't
+                # silently downgrade to text-to-image and lose the i2i).
+                if _is_transient(out):
+                    return out
                 # Provider-neutral fallback: this provider cannot image-edit from a local
                 # ref (no /images/edits, or extra_body needs a public URL). Fall back to
                 # text-to-image so the user still gets a usable result, with a clear note.
+                # Also retry text2img on transient upstream errors.
                 out2 = _try_text2img(c)
+                t2_attempt = 1
+                while out2.get("ok") is False and _is_transient(out2) and t2_attempt < 3:
+                    t2_attempt += 1
+                    time.sleep(2.0 * t2_attempt)
+                    out2 = _try_text2img(c)
                 if out2.get("ok"):
                     out2["note"] = (
                         u"image-to-image not supported by this provider \u2014"

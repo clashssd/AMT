@@ -100,3 +100,52 @@ def test_ref_as_data_uri_string(tmp_backend, monkeypatch):
         )
         assert out.get("ok") is not False or "padding" not in str(out.get("error", "")).lower(), \
             f"data-URI ref should normalize cleanly: {out}"
+
+
+def test_transient_upstream_500_is_retried(tmp_backend, monkeypatch):
+    """On transient upstream 500 ('Failed to reach upstream') the ref path must
+    retry and succeed on a later attempt instead of surfacing the blip.
+    Pinned by the 1.1.23 agnes-hub flaking observed in the live WS run."""
+    from unittest import mock
+    png = _tiny_png_bytes()
+    calls = {"n": 0}
+
+    class _Resp500:
+        status_code = 500
+        text = '500 {"error":{"message":"Failed to reach upstream, please retry later","type":"do_request_failed"}}'
+
+        def json(self):
+            import json as _j
+            return _j.loads(self.text)
+
+    class _Resp200:
+        status_code = 200
+        text = '{"data":[{"url":"https://x","b64_json":""}],"created":1}'
+
+        def json(self):
+            import json as _j
+            return _j.loads(self.text)
+
+    class _FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def post(self, url, **kw):
+            calls["n"] += 1
+            # First 2 attempts → transient 500; 3rd → success.
+            return _Resp500() if calls["n"] <= 2 else _Resp200()
+
+    with mock.patch.object(media, "_client") as fake_client, \
+         mock.patch.object(media.time, "sleep") as fake_sleep:
+        fake_client.return_value = _FakeClient()
+        out = media.generate_image_ref(
+            "https://apihub.agnes-ai.com/v1", "sk-test", "img",
+            "a cat", "1K", png, "",
+        )
+        # Succeeded after retries; sleep was used for backoff.
+        assert out.get("ok") is True, f"expected success after transient retry: {out}"
+        assert calls["n"] >= 3, f"expected multiple attempts, got {calls['n']}"
+        assert fake_sleep.called, "backoff sleep should be invoked on transient retries"

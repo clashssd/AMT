@@ -9,7 +9,14 @@
 
 ---
 
-## 1.1.23 — текущий (2026-11-29)
+## 1.1.24 — текущий (2026-11-29)
+
+- FIX: i2i — ретраи транзитных 500 «Failed to reach upstream» (agnes-хаб). `media.generate_image_ref` теперь повторяет ref-путь (edits + agnes extra_body) до 3 раз с backoff, прежде чем показать ошибку пользователю.
+- `_is_transient` уточнён: ретраим ТОЛЬКО явные агрегатор-транзитные сообщения («Failed to reach upstream», «retry later», 502/504); НЕ ретраим 4xx/404/503 «нет endpoint» — это «провайдер не поддерживает», и мы честно падаем в text2img fallback.
+- text2img fallback тоже ретраится при транзитных 500/502/504. Если ref-путь после ретраев всё ещё транзитный — НЕ падаем молча в text2img (потеря i2i), а показываем ошибку агрегатора.
+- Provider-neutral: ретраи только по тексту ошибки. Новый regression-тест `test_transient_upstream_500_is_retried`. 25 i2i/media/registry тест зелёный.
+
+## 1.1.23 — (2026-11-29)
 
 - FIX: i2i — чат-модель больше не утекает в медиа-поле. При пустом dedicated `imageModel`/`videoModel`/`audioModel` модель остаётся пустой (не падает на чат `ss.model`), чтобы active provider's `default_image_model` (например `agnes-image-2.1-flash`) подставил реальную медиа-модель.
 - Provider layer теперь применяет `default_image_model`/`default_video_model` **безусловно** (пока model пуст), даже если key уже задан — раньше слой пропускался, когда key был не пуст, и chat model утекал в медиа-запрос → 400 «Model agnes-3.0-flash is a chat model. Use /v1/chat/completions».

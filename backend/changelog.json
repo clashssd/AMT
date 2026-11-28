@@ -1,8 +1,21 @@
 {
-  "version": "1.1.23",
+  "version": "1.1.24",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.24",
+      "date": "2026-11-29",
+      "title": "i2i: ретраи транзитных 500 'Failed to reach upstream' (agnes-хаб)",
+      "changes": [
+        "media.generate_image_ref: _run_ref теперь ретраит ref-путь (edits + agnes extra_body) до 3 раз с backoff при транзитных ошибках агрегатора, прежде чем покажет ошибку пользователю.",
+        "_is_transient уточнён: ретраим ТОЛЬКО явные агрегатор-транзитные сообщения ('Failed to reach upstream', 'retry later', 502/504); НЕ ретраим 4xx/404/503 'нет endpoint' — это 'провайдер не поддерживает', и мы честно падаем в text2img fallback.",
+        "text2img fallback тоже ретраится при транзитных 500/502/504 (до 3 раз с backoff).",
+        "Если ref-путь после 3 ретраев всё ещё транзитный — НЕ падаем молча в text2img (потеря i2i), а показываем ошибку агрегатора.",
+        "Provider-neutral: ретраи только по тексту ошибки, без хардкода под agnes. text2img-fallback тест (503 'нет endpoint') остаётся зелёным.",
+        "Новый regression-тест test_transient_upstream_500_is_retried: 2×500-then-200 → success после ретраев. 25 i2i/media/registry тест зелёных."
+      ]
+    },
     {
       "version": "1.1.23",
       "date": "2026-11-29",

@@ -1,8 +1,23 @@
 {
-  "version": "1.1.19",
+  "version": "1.1.20",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.20",
+      "date": "2026-11-29",
+      "title": "Per-kind провайдеры + per-kind модели в UI",
+      "changes": [
+        "Per-kind active providers: можно активировать разных провайдеров для картинок/видео/аудио одновременно (activeByKind: {image, video, audio}).",
+        "3 отдельных поля моделей в форме провайдера (default_image_model / default_video_model / default_audio_model) — больше не одно общее поле.",
+        "ProviderStore.get_active(kind) — берёт per-kind активного провайдера, fallback на global activeId.",
+        "tool_registry._media_cfg(kind) теперь вызывает get_active(kind) — per-kind resolution.",
+        "MCP media creds (_write_media_creds) учитывает per-kind active providers.",
+        "Новые REST эндпоинты: POST /api/providers/{id}/activate/{kind} + POST /api/providers/deactivate/{kind}.",
+        "UI: per-kind toggle (IMG/VID/AUD) в каждой карточке провайдера + badges активного типа.",
+        "Регресс-тест: tests/test_provider_store.py::test_per_kind_active_provider."
+      ]
+    },
     {
       "version": "1.1.19",
       "date": "2026-11-29",

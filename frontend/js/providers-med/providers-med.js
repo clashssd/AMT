@@ -58,13 +58,26 @@
     }
 
     // Render a single provider card
-    function renderProviderCard(p, activeId_) {
+    function renderProviderCard(p, activeId_, activeByKind_) {
         const card = document.createElement('div');
-        card.className = 'provider-card' + (p.id === activeId_ ? ' active' : '');
+        const isGlobalActive = p.id === activeId_;
+        const kindActive = {
+            image: activeByKind_?.image === p.id,
+            video: activeByKind_?.video === p.id,
+            audio: activeByKind_?.audio === p.id,
+        };
+        const anyKindActive = kindActive.image || kindActive.video || kindActive.audio;
+        card.className = 'provider-card' + ((isGlobalActive || anyKindActive) ? ' active' : '');
         card.dataset.id = p.id;
 
         const caps = p.capabilities || {};
         const dialect = p.dialect || {};
+
+        // Per-kind badges: show which kind this provider is active for
+        const kindBadges = [];
+        if (kindActive.image) kindBadges.push('<span class="kind-badge img">IMG</span>');
+        if (kindActive.video) kindBadges.push('<span class="kind-badge vid">VID</span>');
+        if (kindActive.audio) kindBadges.push('<span class="kind-badge aud">AUD</span>');
 
         card.innerHTML = `
             <div class="provider-header">
@@ -72,14 +85,15 @@
                 <div class="provider-name-block">
                     <h4 class="provider-name">${p.name || p.id}</h4>
                     <p class="provider-base">${p.base_url || 'без base'}</p>
+                    <div class="provider-kind-badges">${kindBadges.join('')}</div>
                 </div>
-                ${p.id === activeId_ ? '<span class="provider-badge">активен</span>' : ''}
+                ${isGlobalActive ? '<span class="provider-badge">активен</span>' : ''}
             </div>
             <div class="provider-caps">${capBadges(caps)}</div>
             <div class="provider-dialects">${dialectChips(dialect)}</div>
             <div class="provider-actions">
                 <button class="provider-action-btn" data-action="activate">
-                    ${p.id === activeId_ ?
+                    ${isGlobalActive ?
                         '<svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Активен' :
                         '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg> Активировать'}
                 </button>
@@ -92,9 +106,24 @@
                     Удалить
                 </button>
             </div>
+            <div class="provider-kind-activate">
+                <span class="kind-activate-label">Активен для:</span>
+                <label class="kind-activate-toggle ${kindActive.image ? 'on' : ''}">
+                    <input type="checkbox" data-kind-action="image" ${kindActive.image ? 'checked' : ''}>
+                    <span>IMG</span>
+                </label>
+                <label class="kind-activate-toggle ${kindActive.video ? 'on' : ''}">
+                    <input type="checkbox" data-kind-action="video" ${kindActive.video ? 'checked' : ''}>
+                    <span>VID</span>
+                </label>
+                <label class="kind-activate-toggle ${kindActive.audio ? 'on' : ''}">
+                    <input type="checkbox" data-kind-action="audio" ${kindActive.audio ? 'checked' : ''}>
+                    <span>AUD</span>
+                </label>
+            </div>
         `;
 
-        // Bind actions
+        // Bind global activate
         card.querySelector('[data-action="activate"]').onclick = () => {
             if (p.id === activeId_) {
                 fetch(`${API_BASE}/api/providers/deactivate`, { method: 'POST' })
@@ -104,6 +133,19 @@
                     .then(() => loadProvidersMedUI()).catch(() => _flash('Не удалось активировать'));
             }
         };
+
+        // Bind per-kind activate toggles
+        card.querySelectorAll('[data-kind-action]').forEach(cb => {
+            cb.onchange = () => {
+                const kind = cb.dataset.kindAction;
+                const url = cb.checked
+                    ? `${API_BASE}/api/providers/${encodeURIComponent(p.id)}/activate/${kind}`
+                    : `${API_BASE}/api/providers/deactivate/${kind}`;
+                fetch(url, { method: 'POST' })
+                    .then(() => loadProvidersMedUI())
+                    .catch(() => _flash('Ошибка активации'));
+            };
+        });
 
         card.querySelector('[data-action="edit"]').onclick = () => {
             showProvidersMedForm(p);
@@ -144,6 +186,7 @@
 
         const providers = (data && data.providers) || [];
         const activeId_ = (data && data.activeId) || '';
+        const activeByKind_ = (data && data.activeByKind) || {};
 
         if (!providers.length) {
             grid.innerHTML = `
@@ -159,7 +202,7 @@
         } else {
             grid.innerHTML = '';
             for (const p of providers) {
-                grid.appendChild(renderProviderCard(p, activeId_));
+                grid.appendChild(renderProviderCard(p, activeId_, activeByKind_));
             }
         }
 
@@ -181,7 +224,7 @@
     }
 
     function _resetProvidersMedForm() {
-        ['pmedName', 'pmedBaseUrl', 'pmedKey', 'pmedModel'].forEach(id => {
+        ['pmedName', 'pmedBaseUrl', 'pmedKey', 'pmedModel', 'pmedModelImage', 'pmedModelVideo', 'pmedModelAudio'].forEach(id => {
             const e = el(id);
             if (e) e.value = '';
         });
@@ -214,6 +257,9 @@
             el('pmedBaseUrl').value = provider.base_url || '';
             el('pmedKey').value = ''; // Never show existing key
             el('pmedModel').value = provider.model || '';
+            el('pmedModelImage').value = provider.default_image_model || '';
+            el('pmedModelVideo').value = provider.default_video_model || '';
+            el('pmedModelAudio').value = provider.default_audio_model || '';
             el('pmedIcon').value = provider.icon || 'custom';
             el('pmedCapImage').checked = provider.capabilities?.image ?? true;
             el('pmedCapVideo').checked = provider.capabilities?.video ?? true;
@@ -243,6 +289,9 @@
             base_url: g('pmedBaseUrl'),
             api_key: g('pmedKey'),
             model: g('pmedModel'),
+            default_image_model: g('pmedModelImage'),
+            default_video_model: g('pmedModelVideo'),
+            default_audio_model: g('pmedModelAudio'),
             icon: el('pmedIcon').value,
             capabilities: { image: c('pmedCapImage'), video: c('pmedCapVideo'), audio: c('pmedCapAudio') },
             dialect: {

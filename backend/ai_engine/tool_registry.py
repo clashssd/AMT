@@ -233,7 +233,7 @@ def _media_cfg(kind: str) -> dict:
             import main as _main
             _ps = getattr(_main, "providers_store", None)
             if _ps is not None:
-                _active = _ps.get_active()
+                _active = _ps.get_active(kind)  # per-kind active provider (falls back to global)
                 if _active:
                     _caps = _active.get("capabilities", {}) or {}
                     _kind_caps = {"image": _caps.get("image", True),

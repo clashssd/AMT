@@ -51,6 +51,7 @@ class ProviderStore:
         )
         self.providers: list[dict] = []
         self.active_id: str = ""
+        self.active_by_kind: dict[str, str] = {}  # {"image": "p_x", "video": "p_y", ...}
         self._fkey: Optional[bytes] = self._load_or_create_key()
         self._load(merge=False)
 
@@ -112,16 +113,18 @@ class ProviderStore:
                         p["api_key_enc"] = existing[pid]
                 self.providers = loaded
                 self.active_id = data.get("activeId", "")
+                self.active_by_kind = data.get("activeByKind", {}) or {}
             except Exception:
                 if merge:
                     # Keep in-memory state rather than wiping on a read error.
                     pass
                 else:
                     self.providers, self.active_id = [], ""
+                    self.active_by_kind = {}
 
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        payload = {"providers": [], "activeId": self.active_id}
+        payload = {"providers": [], "activeId": self.active_id, "activeByKind": self.active_by_kind}
         for p in self.providers:
             d = {k: p.get(k) for k in p if k != "api_key_enc"}
             # Store the encrypted key only; never the plaintext at rest.
@@ -159,9 +162,30 @@ class ProviderStore:
             out.append(pub)
         return out
 
-    def get_active(self) -> Optional[dict]:
-        """Return the active provider WITH its api key decrypted (for the media layer)."""
+    def active_summary(self) -> dict:
+        """Public summary of the active selection (global + per-kind)."""
         self._refresh()
+        return {
+            "activeId": self.active_id,
+            "activeByKind": dict(self.active_by_kind),
+        }
+
+    def get_active(self, kind: str = "") -> Optional[dict]:
+        """Return the active provider WITH its api key decrypted (for the media layer).
+
+        If ``kind`` is provided (image/video/audio), prefer the per-kind active
+        provider (activeByKind); otherwise fall back to the global activeId.
+        """
+        self._refresh()
+        # Per-kind override (if requested)
+        if kind and self.active_by_kind.get(kind):
+            pid = self.active_by_kind[kind]
+            for p in self.providers:
+                if p.get("id") == pid:
+                    d = {k: p.get(k) for k in p if k != "api_key_enc"}
+                    d["api_key"] = self._dec(p.get("api_key_enc", ""))
+                    return d
+        # Global active (fallback)
         if not self.active_id:
             return None
         for p in self.providers:
@@ -170,6 +194,21 @@ class ProviderStore:
                 d["api_key"] = self._dec(p.get("api_key_enc", ""))
                 return d
         return None
+
+    def set_active_kind(self, kind: str, provider_id: str) -> bool:
+        """Activate a provider for a specific kind (image/video/audio)."""
+        if not any(p.get("id") == provider_id for p in self.providers):
+            return False
+        if provider_id:
+            self.active_by_kind[kind] = provider_id
+        else:
+            self.active_by_kind.pop(kind, None)
+        self.save()
+        return True
+
+    def clear_active_kind(self, kind: str) -> None:
+        self.active_by_kind.pop(kind, None)
+        self.save()
 
     def get(self, provider_id: str) -> Optional[dict]:
         self._refresh()
@@ -217,6 +256,10 @@ class ProviderStore:
         if len(self.providers) < before:
             if self.active_id == provider_id:
                 self.active_id = self.providers[0]["id"] if self.providers else ""
+            # Clean up per-kind active refs to the deleted provider.
+            for kind in list(self.active_by_kind.keys()):
+                if self.active_by_kind[kind] == provider_id:
+                    del self.active_by_kind[kind]
             self.save()
             return True
         return False

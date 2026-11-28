@@ -9,7 +9,18 @@
 
 ---
 
-## 1.1.19 — текущий (2026-11-29)
+## 1.1.20 — текущий (2026-11-29)
+
+- Per-kind активные провайдеры: можно активировать разных провайдеров для картинок/видео/аудио одновременно (`activeByKind`).
+- 3 отдельных поля моделей в форме провайдера (default_image_model / default_video_model / default_audio_model).
+- `ProviderStore.get_active(kind)` — per-kind resolution с fallback на global activeId.
+- `tool_registry._media_cfg(kind)` вызывает `get_active(kind)` — per-kind credentials.
+- MCP media creds учитывает per-kind active providers.
+- Новые REST: POST /api/providers/{id}/activate/{kind} + POST /api/providers/deactivate/{kind}.
+- UI: per-kind toggle (IMG/VID/AUD) в каждой карточке + badges.
+- Регресс-тест: test_per_kind_active_provider.
+
+## 1.1.19 — (2026-11-29)
 
 - ProviderStore: устранена рассинхронизация in-memory/disk для api_key_enc — аксессоры (list_public/get_active/get) теперь вызывают _refresh() (re-read с merge), валидный ключ больше не теряется после save() round-trip или settings reload.
 - Добавлены _refresh() + _records() хелперы; __init__ использует merge=False, accessors используют merge=True (preserves in-memory keys).

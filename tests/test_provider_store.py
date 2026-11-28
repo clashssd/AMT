@@ -176,3 +176,52 @@ def test_provider_key_survives_reread(tmp_backend, monkeypatch):
     # get_active() must also decrypt the key correctly.
     active = main.providers_store.get_active()
     assert active["api_key"] == "sk-test-key-123"
+
+
+def test_per_kind_active_provider(tmp_backend, monkeypatch):
+    """Per-kind active providers: image/video/audio can each point to a
+    different provider, and get_active(kind) returns the right one."""
+    import main
+    _point_providers_to(tmp_backend["tmp"], monkeypatch)
+    _clean_settings(monkeypatch)
+
+    p_img = main.providers_store.add({
+        "name": "ImageProv", "base_url": "https://img.example",
+        "api_key": "sk-img", "capabilities": {"image": True, "video": False, "audio": False},
+    })["id"]
+    p_vid = main.providers_store.add({
+        "name": "VideoProv", "base_url": "https://vid.example",
+        "api_key": "sk-vid", "capabilities": {"image": False, "video": True, "audio": False},
+    })["id"]
+    p_aud = main.providers_store.add({
+        "name": "AudioProv", "base_url": "https://aud.example",
+        "api_key": "sk-aud", "capabilities": {"image": False, "video": False, "audio": True},
+    })["id"]
+
+    # Set per-kind active
+    main.providers_store.set_active_kind("image", p_img)
+    main.providers_store.set_active_kind("video", p_vid)
+    main.providers_store.set_active_kind("audio", p_aud)
+
+    # get_active(kind) returns the per-kind provider
+    a_img = main.providers_store.get_active("image")
+    a_vid = main.providers_store.get_active("video")
+    a_aud = main.providers_store.get_active("audio")
+    assert a_img["api_key"] == "sk-img"
+    assert a_vid["api_key"] == "sk-vid"
+    assert a_aud["api_key"] == "sk-aud"
+
+    # get_active() with no kind falls back to global activeId
+    main.providers_store.set_active(p_img)
+    a_global = main.providers_store.get_active()
+    assert a_global["api_key"] == "sk-img"
+
+    # Per-kind wins over global for that kind
+    main.providers_store.set_active_kind("image", p_vid)  # override image->video provider
+    a_img2 = main.providers_store.get_active("image")
+    assert a_img2["api_key"] == "sk-vid", "per-kind must beat global"
+
+    # Clear per-kind
+    main.providers_store.clear_active_kind("image")
+    a_img3 = main.providers_store.get_active("image")
+    assert a_img3["api_key"] == "sk-img", "after clearing per-kind, falls back to global"

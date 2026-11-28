@@ -4610,6 +4610,7 @@ async def list_providers():
     return {
         "providers": [_provider_public(p) for p in providers_store.list_public()],
         "activeId": providers_store.active_id,
+        "activeByKind": providers_store.active_by_kind,
     }
 
 @app.post("/api/providers")
@@ -4643,6 +4644,22 @@ async def deactivate_provider():
     server_settings.active_provider = ""
     persist_settings()
     return {"status": "deactivated", "activeId": providers_store.active_id}
+
+@app.post("/api/providers/{provider_id}/activate/{kind}")
+async def activate_provider_kind(provider_id: str, kind: str):
+    """Activate a provider for a specific media kind (image/video/audio)."""
+    if kind not in ("image", "video", "audio"):
+        raise HTTPException(400, "kind must be image, video, or audio")
+    ok = providers_store.set_active_kind(kind, provider_id)
+    return {"status": "activated" if ok else "not_found", "activeByKind": providers_store.active_by_kind}
+
+@app.post("/api/providers/deactivate/{kind}")
+async def deactivate_provider_kind(kind: str):
+    """Deactivate the per-kind provider for a specific media kind."""
+    if kind not in ("image", "video", "audio"):
+        raise HTTPException(400, "kind must be image, video, or audio")
+    providers_store.clear_active_kind(kind)
+    return {"status": "deactivated", "activeByKind": providers_store.active_by_kind}
 
 # ===== МАССОВЫЙ ИМПОРТ АГЕНТОВ И СКИЛЛОВ (из файла/пачки) =====
 class ImportAgentsRequest(BaseModel):
@@ -6531,26 +6548,51 @@ def _write_media_creds() -> None:
     # генерация автоматически использовала активного провайдера (как и нативные
     # tool-calling инструменты через tool_registry._media_cfg).
     try:
-        _ps = providers_store.get_active() if providers_store else None
+        _ps_active = providers_store.get_active() if providers_store else None
+        _ps_image = providers_store.get_active("image") if providers_store else None
+        _ps_video = providers_store.get_active("video") if providers_store else None
+        _ps_audio = providers_store.get_active("audio") if providers_store else None
     except Exception:
-        _ps = None
-    if _ps:
-        _caps = _ps.get("capabilities", {}) or {}
-        _pkey = _ps.get("api_key", "")
-        _pbase = _ps.get("base_url", "")
-        _pm = _ps.get("model", "")
+        _ps_active = _ps_image = _ps_video = _ps_audio = None
+    # Per-kind active provider wins for its slot; global active fills the rest.
+    def _fill_slot(slot_base, slot_key, slot_model, provider, generic_key, generic_base, generic_model):
+        if provider:
+            caps = provider.get("capabilities", {}) or {}
+            if slot_base is None and caps.get("image", True) and not creds.get("image_api_key"):
+                creds["image_base_url"] = provider.get("base_url", "") or creds.get("image_base_url", "")
+                creds["image_api_key"] = provider.get("api_key", "")
+                creds["image_model"] = provider.get("default_image_model", "") or provider.get("model", "")
+            if slot_base is None and caps.get("video", True) and not creds.get("video_api_key"):
+                creds["video_base_url"] = provider.get("base_url", "") or creds.get("video_base_url", "")
+                creds["video_api_key"] = provider.get("api_key", "")
+                creds["video_model"] = provider.get("default_video_model", "") or provider.get("model", "")
+            if slot_base is None and caps.get("audio", True) and not creds.get("audio_api_key"):
+                creds["audio_base_url"] = provider.get("base_url", "") or creds.get("audio_base_url", "")
+                creds["audio_api_key"] = provider.get("api_key", "")
+                creds["audio_model"] = provider.get("default_audio_model", "") or provider.get("model", "")
+    if _ps_image:
+        _fill_slot(None, None, None, _ps_image, None, None, None)
+    if _ps_video:
+        _fill_slot(None, None, None, _ps_video, None, None, None)
+    if _ps_audio:
+        _fill_slot(None, None, None, _ps_audio, None, None, None)
+    if _ps_active:
+        _caps = _ps_active.get("capabilities", {}) or {}
+        _pkey = _ps_active.get("api_key", "")
+        _pbase = _ps_active.get("base_url", "")
+        _pm = _ps_active.get("model", "")
         if _caps.get("image", True) and not creds.get("image_api_key"):
             creds["image_base_url"] = _pbase or creds.get("image_base_url", "")
             creds["image_api_key"] = _pkey
-            creds["image_model"] = _ps.get("default_image_model", "") or _pm
+            creds["image_model"] = _ps_active.get("default_image_model", "") or _pm
         if _caps.get("video", True) and not creds.get("video_api_key"):
             creds["video_base_url"] = _pbase or creds.get("video_base_url", "")
             creds["video_api_key"] = _pkey
-            creds["video_model"] = _ps.get("default_video_model", "") or _pm
+            creds["video_model"] = _ps_active.get("default_video_model", "") or _pm
         if _caps.get("audio", True) and not creds.get("audio_api_key"):
             creds["audio_base_url"] = _pbase or creds.get("audio_base_url", "")
             creds["audio_api_key"] = _pkey
-            creds["audio_model"] = _ps.get("default_audio_model", "") or _pm
+            creds["audio_model"] = _ps_active.get("default_audio_model", "") or _pm
         # Общие (fallback) слоты — тоже заполнить, если пустые.
         if not creds.get("api_key"):
             creds["api_key"] = _pkey

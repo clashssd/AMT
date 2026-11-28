@@ -176,16 +176,23 @@ def _media_cfg(kind: str) -> dict:
         if kind == "image":
             base = getattr(ss, "imageBaseUrl", "") or getattr(ss, "baseUrl", "")
             key = getattr(ss, "imageKey", "") or getattr(ss, "apiKey", "")
-            model = getattr(ss, "imageModel", "") or getattr(ss, "model", "")
+            # ВАЖНО: НЕ наследуем chat-model (ss.model) в медиа-поле.
+            # ss.model — это LLM-чат-модель (напр. agnes-3.0-flash); если
+            # отправить её в /images/generations, провайдер ответит 400
+            # "Model X is a chat model. Use /v1/chat/completions". Когда
+            # dedicated imageModel пуст, model остаётся пустым — тогда
+            # provider-layer (default_image_model) или media-слой _FB_*
+            # подставят реальную медиа-модель.
+            model = getattr(ss, "imageModel", "") or ""
         elif kind == "video":
             base = getattr(ss, "videoBaseUrl", "") or getattr(ss, "baseUrl", "")
             key = getattr(ss, "videoKey", "") or getattr(ss, "apiKey", "")
-            model = getattr(ss, "videoModel", "") or getattr(ss, "model", "")
+            model = getattr(ss, "videoModel", "") or ""
         elif kind == "audio":
             base = getattr(ss, "audioBaseUrl", "") or getattr(ss, "baseUrl", "")
             key = getattr(ss, "audioKey", "") or getattr(ss, "apiKey", "")
             stt_model = (getattr(ss, "sttModel", "") or "").strip()
-            model = stt_model or getattr(ss, "audioModel", "") or getattr(ss, "model", "")
+            model = stt_model or getattr(ss, "audioModel", "") or ""
         else:
             base = getattr(ss, "baseUrl", "")
             key = getattr(ss, "apiKey", "")
@@ -212,7 +219,7 @@ def _media_cfg(kind: str) -> dict:
                 elif kind == "audio":
                     key = getattr(_ss2, "audioKey", "") or getattr(_ss2, "apiKey", "")
                     _stt = (getattr(_ss2, "sttModel", "") or "").strip()
-                    model = model or (_stt or getattr(_ss2, "audioModel", "") or getattr(_ss2, "model", ""))
+                    model = model or (_stt or getattr(_ss2, "audioModel", "") or "")
                     base = base or getattr(_ss2, "audioBaseUrl", "")
                 else:
                     key = key or getattr(_ss2, "apiKey", "")
@@ -228,42 +235,47 @@ def _media_cfg(kind: str) -> dict:
     # добавляет провайдера (шаблон) в настройках, активирует его — и генерация
     # (нативные tool-calling + MCP-пресет) автоматически использует его, не
     # хардкодя конкретные провайдеры.
-    if not (key or "").strip():
-        try:
-            import main as _main
-            _ps = getattr(_main, "providers_store", None)
-            if _ps is not None:
-                _active = _ps.get_active(kind)  # per-kind active provider (falls back to global)
-                if _active:
-                    _caps = _active.get("capabilities", {}) or {}
-                    _kind_caps = {"image": _caps.get("image", True),
-                                  "video": _caps.get("video", True),
-                                  "audio": _caps.get("audio", True)}
-                    # Provider applies only if it claims this capability (or caps empty).
-                    if _kind_caps.get(kind, True):
-                        # Key: fill only when still empty (dedicated/global already win above).
-                        if not (key or "").strip():
-                            key = _active.get("api_key", "")
-                        # Media model: per-kind default from the template, else its model.
-                        # Fill only when empty so a dedicated model is preserved.
-                        _mk = {"image": "default_image_model", "video": "default_video_model",
-                               "audio": "default_audio_model"}.get(kind, "")
-                        model = model or _active.get(_mk, "") or _active.get("model", "")
-                        # Base: preserve the kind's dedicated base if set (mirrors the
-                        # chat-key fallback: only the CHAT/provider base wins when the
-                        # dedicated base is absent, never clobber it).
-                        _dedicated_base = ""
-                        if ss is not None:
-                            if kind == "image":
-                                _dedicated_base = getattr(ss, "imageBaseUrl", "") or ""
-                            elif kind == "video":
-                                _dedicated_base = getattr(ss, "videoBaseUrl", "") or ""
-                            elif kind == "audio":
-                                _dedicated_base = getattr(ss, "audioBaseUrl", "") or ""
-                        if not _dedicated_base.strip():
-                            base = _active.get("base_url", "") or base
-        except Exception:
-            pass  # не обязан ломать вызов; остаётся нетронуто
+    #
+    # ВАЖНО: model из default_image_model/default_video_model применяется
+    # БЕЗУСЛОВНО (пока model пуст), даже если key уже задан (dedicated/global).
+    # Иначе chat-model из ss.model (если user работает через чат-ключ) уйдёт в
+    # медиа-запрос → 400 "Model X is a chat model". Key при этом заполняется
+    # только когда пуст (dedicated/global побеждают).
+    try:
+        import main as _main
+        _ps = getattr(_main, "providers_store", None)
+        if _ps is not None:
+            _active = _ps.get_active(kind)  # per-kind active provider (falls back to global)
+            if _active:
+                _caps = _active.get("capabilities", {}) or {}
+                _kind_caps = {"image": _caps.get("image", True),
+                              "video": _caps.get("video", True),
+                              "audio": _caps.get("audio", True)}
+                # Provider applies only if it claims this capability (or caps empty).
+                if _kind_caps.get(kind, True):
+                    # Key: fill only when still empty (dedicated/global already win above).
+                    if not (key or "").strip():
+                        key = _active.get("api_key", "")
+                    # Media model: per-kind default from the template, else its model.
+                    # Fill only when empty so a dedicated model is preserved.
+                    _mk = {"image": "default_image_model", "video": "default_video_model",
+                           "audio": "default_audio_model"}.get(kind, "")
+                    model = model or _active.get(_mk, "") or _active.get("model", "")
+                    # Base: preserve the kind's dedicated base if set (mirrors the
+                    # chat-key fallback: only the CHAT/provider base wins when the
+                    # dedicated base is absent, never clobber it).
+                    _dedicated_base = ""
+                    if ss is not None:
+                        if kind == "image":
+                            _dedicated_base = getattr(ss, "imageBaseUrl", "") or ""
+                        elif kind == "video":
+                            _dedicated_base = getattr(ss, "videoBaseUrl", "") or ""
+                        elif kind == "audio":
+                            _dedicated_base = getattr(ss, "audioBaseUrl", "") or ""
+                    if not _dedicated_base.strip():
+                        base = _active.get("base_url", "") or base
+    except Exception:
+        pass  # не обязан ломать вызов; остаётся нетронуто
 
     # Последний fallback: активный чат-ключ (которым модель уже успешно делает
     # tool-calling). Если ни dedicated (imageKey/videoKey/audioKey), ни global

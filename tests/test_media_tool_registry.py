@@ -38,13 +38,18 @@ def _fake_settings(**overrides):
 
 
 def test_media_cfg_image_falls_back_to_global():
-    """imageBaseUrl/imageKey empty → use global baseUrl/apiKey/model."""
+    """imageBaseUrl/imageKey empty → use global baseUrl/apiKey. The chat model
+    (ss.model) must NOT leak into the media model field — that would 400 on
+    agnes ("Model agnes-3.0-flash is a chat model"). cfg["model"] stays empty
+    so the media layer / active provider's default_image_model can supply a
+    real image model. (Regression: @889 i2i failing with chat model.)"""
     ss = _fake_settings()
     with mock.patch.dict("sys.modules", {"main": SimpleNamespace(server_settings=ss)}):
         cfg = tool_registry._media_cfg("image")
     assert cfg["base"] == "https://apihub.agnes-ai.com/v1"
     assert cfg["key"] == "sk-test"
-    assert cfg["model"] == "agnes-3.0-flash"
+    assert cfg["model"] != "agnes-3.0-flash", "chat model must not leak into media model"
+    assert cfg["model"] == ""
 
 
 def test_media_cfg_image_uses_image_specific():

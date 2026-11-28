@@ -9,7 +9,14 @@
 
 ---
 
-## 1.1.22 — текущий (2026-11-29)
+## 1.1.23 — текущий (2026-11-29)
+
+- FIX: i2i — чат-модель больше не утекает в медиа-поле. При пустом dedicated `imageModel`/`videoModel`/`audioModel` модель остаётся пустой (не падает на чат `ss.model`), чтобы active provider's `default_image_model` (например `agnes-image-2.1-flash`) подставил реальную медиа-модель.
+- Provider layer теперь применяет `default_image_model`/`default_video_model` **безусловно** (пока model пуст), даже если key уже задан — раньше слой пропускался, когда key был не пуст, и chat model утекал в медиа-запрос → 400 «Model agnes-3.0-flash is a chat model. Use /v1/chat/completions».
+- Исправлено: i2i через provider и через media-настройки (оба пути). Теперь уходит `agnes-image-2.1-flash`, а не `agnes-3.0-flash`.
+- Обновлён `test_media_cfg_image_falls_back_to_global` (аппрув старого buggy-поведения) + 2 новых regression-теста. 71 media/provider/registry/i2i тест зелёный.
+
+## 1.1.22 — (2026-11-29)
 
 - FIX: `PROVIDERS_FILE` теперь обёрнут в `os.path.abspath(...)` — относительный env `AMT_PROVIDERS_FILE` больше не приводит к `backend\backend\providers.key` (FileNotFoundError). `ProviderStore.key_file` корректно ложится в каталог `providers.json` даже при запуске из произвольного cwd.
 - Новые regression тесты: `tests/test_providers_file_abspath.py` (abspath normalization + key_file no double dir).

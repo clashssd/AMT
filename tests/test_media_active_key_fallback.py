@@ -130,3 +130,102 @@ def test_dedicated_image_model_reaches_media_layer(tmp_backend, monkeypatch):
     assert cfg["key"] == "sk-chat"
     assert cfg["model"] == "gpt-image-1"
 
+
+def test_active_provider_default_image_model_wins_over_chat_model(tmp_backend, monkeypatch):
+    """@889 regression: when an active provider (providers.json) is set and the
+    user chats via that provider, ss.model = the CHAT model (e.g. agnes-3.0-flash).
+    The provider's default_image_model must win so the media request sends a real
+    image model, not the chat model (which would 400 "chat model" on agnes).
+
+    The provider layer fills the model UNCONDITIONALLY when model is empty —
+    even if the key is already set — so that the provider's per-kind default
+    model is always honored.
+    """
+    import main
+    from ai_engine.tool_registry import _media_cfg, set_active_chat_media
+    from ai_engine.provider_store import ProviderStore
+
+    # Build a providers.json with an active agnes provider (default_image_model set).
+    providers_doc = {
+        "activeId": "p_agnes",
+        "providers": [{
+            "id": "p_agnes",
+            "name": "Agnes",
+            "base_url": "https://apihub.agnes-ai.com",
+            "api_key_enc": "",
+            "model": "",
+            "capabilities": {"image": True, "video": True, "audio": False},
+            "dialect": {"extra_body_ref": True, "v1_suffix": True},
+            "default_image_model": "agnes-image-2.1-flash",
+            "default_video_model": "agnes-video-2.5",
+        }],
+    }
+    import tempfile, os, json as _json
+    tmp = tempfile.mkdtemp()
+    pjson = os.path.join(tmp, "providers.json")
+    pkey = os.path.join(tmp, "providers.key")
+    with open(pjson, "w") as f:
+        _json.dump(providers_doc, f)
+    # ProviderStore needs a Fernet key file; create one.
+    from cryptography.fernet import Fernet
+    with open(pkey, "wb") as f:
+        f.write(Fernet.generate_key())
+
+    ps = ProviderStore(pjson)
+    # Add the provider with a key so get_active returns a record with api_key.
+    monkeypatch.setattr(main, "providers_store", ps)
+
+    # Simulate: user chats via the agnes provider → ss.model = chat model.
+    _clean_settings(monkeypatch, model="agnes-3.0-flash",
+                    baseUrl="https://apihub.agnes-ai.com/v1",
+                    apiKey="sk-agnes-live")
+    set_active_chat_media("https://apihub.agnes-ai.com/v1", "sk-agnes-live", "agnes-3.0-flash")
+
+    cfg = _media_cfg("image")
+    # The provider's default_image_model must be the media model, NOT the chat model.
+    assert cfg["model"] == "agnes-image-2.1-flash", \
+        f"expected agnes-image-2.1-flash, got {cfg['model']!r}"
+    assert cfg["model"] != "agnes-3.0-flash"
+
+
+def test_active_provider_default_video_model_wins_over_chat_model(tmp_backend, monkeypatch):
+    """Same as above but for video kind."""
+    import main
+    from ai_engine.tool_registry import _media_cfg, set_active_chat_media
+    from ai_engine.provider_store import ProviderStore
+    import tempfile, os, json as _json
+    from cryptography.fernet import Fernet
+
+    providers_doc = {
+        "activeId": "p_agnes",
+        "providers": [{
+            "id": "p_agnes",
+            "name": "Agnes",
+            "base_url": "https://apihub.agnes-ai.com",
+            "api_key_enc": "",
+            "model": "",
+            "capabilities": {"image": True, "video": True, "audio": False},
+            "dialect": {"extra_body_ref": True, "v1_suffix": True},
+            "default_image_model": "agnes-image-2.1-flash",
+            "default_video_model": "agnes-video-2.5",
+        }],
+    }
+    tmp = tempfile.mkdtemp()
+    pjson = os.path.join(tmp, "providers.json")
+    pkey = os.path.join(tmp, "providers.key")
+    with open(pjson, "w") as f:
+        _json.dump(providers_doc, f)
+    with open(pkey, "wb") as f:
+        f.write(Fernet.generate_key())
+    ps = ProviderStore(pjson)
+    monkeypatch.setattr(main, "providers_store", ps)
+
+    _clean_settings(monkeypatch, model="agnes-3.0-flash",
+                    baseUrl="https://apihub.agnes-ai.com/v1",
+                    apiKey="sk-agnes-live")
+    set_active_chat_media("https://apihub.agnes-ai.com/v1", "sk-agnes-live", "agnes-3.0-flash")
+    cfg = _media_cfg("video")
+    assert cfg["model"] == "agnes-video-2.5", \
+        f"expected agnes-video-2.5, got {cfg['model']!r}"
+    assert cfg["model"] != "agnes-3.0-flash"
+

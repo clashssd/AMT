@@ -186,11 +186,19 @@
 
 ## Quick Install (No Build)
 
-One file — ready to go. Download `AMT Chat Setup 1.1.3.exe` from [GitHub Releases](https://github.com/clashssd/AMT/releases) and run the installer. No need to install Python, Node.js, or other dependencies — all included.
+One file — ready to go. Download `AMT Chat Setup 1.1.48.exe` from [GitHub Releases](https://github.com/clashssd/AMT/releases) and run the installer. No need to install Python, Node.js, or other dependencies — all included.
 
 After install: **Settings → Connection** — enter API key, start chat.
 
-> **Windows SmartScreen** will show "publisher couldn't be verified" — this is normal: AMT Chat isn't signed with a paid code-signing cert. Click "More info" → "Run anyway". Or run the portable copy `AMT Chat 1.1.3 portable (win-unpacked).exe` — it doesn't go through NSIS, so SmartScreen won't block it.
+> **Windows SmartScreen** will show "publisher couldn't be verified" — this is normal: AMT Chat isn't signed with a paid code-signing cert. Click "More info" → "Run anyway". Or run the portable copy `AMT Chat 1.1.48 portable (win-unpacked).exe` — it doesn't go through NSIS, so SmartScreen won't block it.
+
+### How to connect (3 steps)
+
+1. **Where to get a Base URL + key** — a cloud provider (OpenAI, Anthropic, Gemini, Mistral, Replicate, Stability, fal.ai, HuggingFace, xAI, ElevenLabs, Luma, Runway, Agnes) or local (Ollama `http://127.0.0.1:11434/v1`, LM Studio `http://127.0.0.1:1234/v1`). Full list — in [docs/CONNECTING.md](docs/CONNECTING.md).
+2. **Verify your models** — in **Settings → Connection**, press **Check** (`POST /api/models/test`): the app shows the available model list and capabilities (text, image, audio, video, embeddings).
+3. **Fast connect via Diagnostic** — paste Base URL + key, press **Diagnose** (`POST /api/providers/diagnose`): it checks the connection, returns a status + live model list, and **auto-fills** recommended media models (image/video/audio).
+
+> Detailed walkthrough — on the site's ["How to connect"](https://clashssd.github.io/AMT/#connection) section and in [docs/CONNECTING.md](docs/CONNECTING.md).
 
 ---
 

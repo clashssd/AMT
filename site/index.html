@@ -203,6 +203,60 @@
       <div class="note rv">Требования: Windows 10/11 x64. Для первого запуска нужен API-ключ провайдера модели или запущенная локальная модель.</div>
     </section>
 
+    <section id="подключение">
+      <div class="section-title rv">
+        <div class="eyebrow">Как подключить</div>
+        <h2>Где взять Base URL, проверить модели и быстро подключить</h2>
+        <p>Всё происходит в Настройки → Подключение. Три вопроса — три ответа ниже.</p>
+      </div>
+
+      <div class="connect-grid">
+        <div class="bezel rv">
+          <h3>1 · Где взять Base URL</h3>
+          <p>Base URL — это «адрес» провайдера модели. Для облака — из списка ниже, для локальной — адрес вашего Ollama/LM Studio. Ключ берётся в личном кабинете провайдера (для локального — любой, например <code>ollama</code>).</p>
+          <div class="table-wrap"><table class="providers">
+            <thead><tr><th>Провайдер</th><th>Base URL</th></tr></thead>
+            <tbody>
+              <tr><td>OpenAI</td><td><code>https://api.openai.com</code></td></tr>
+              <tr><td>Anthropic (Claude)</td><td><code>https://api.anthropic.com</code></td></tr>
+              <tr><td>Google (Gemini)</td><td><code>https://generativelanguage.googleapis.com</code></td></tr>
+              <tr><td>Mistral</td><td><code>https://api.mistral.ai</code></td></tr>
+              <tr><td>Replicate</td><td><code>https://api.replicate.com</code></td></tr>
+              <tr><td>Stability AI</td><td><code>https://api.stability.ai</code></td></tr>
+              <tr><td>fal.ai</td><td><code>https://fal.ai</code></td></tr>
+              <tr><td>HuggingFace</td><td><code>https://api-inference.huggingface.co</code></td></tr>
+              <tr><td>xAI (Grok)</td><td><code>https://api.x.ai</code></td></tr>
+              <tr><td>ElevenLabs</td><td><code>https://api.elevenlabs.io</code></td></tr>
+              <tr><td>Luma / Runway (видео)</td><td><code>https://lumalabs.ai</code> / <code>https://api.runwayml.com</code></td></tr>
+              <tr><td><b>Локально · Ollama</b></td><td><code>http://127.0.0.1:11434/v1</code></td></tr>
+              <tr><td><b>Локально · LM Studio</b></td><td><code>http://127.0.0.1:1234/v1</code></td></tr>
+            </tbody>
+          </table></div>
+          <p class="footnote">Любой OpenAI-совместимый endpoint тоже подходит — впишите свой адрес в поле «Свой».</p>
+        </div>
+
+        <div class="bezel rv">
+          <h3>2 · Как проверить модели</h3>
+          <p>В поле «Модель» можно выбрать из живого списка. Кнопка <b>«Проверить»</b> (Настройки → Подключение) ходит к провайдеру и показывает: есть ли ключ, что вернул сервер (статус) и <b>какие модели доступны сейчас</b> — со своими возможностями (чат, генерация картинок/видео/аудио).</p>
+          <div class="check-list">
+            <div class="check rv"><span class="ok">✓</span> Соединение — <code>connected</code> / <code>auth_failed</code> / <code>not_found</code></div>
+            <div class="check rv"><span class="ok">✓</span> Живой список моделей (объединяет <code>/models</code> и <code>/v1/models</code>)</div>
+            <div class="check rv"><span class="ok">✓</span> Обнаруженные возможности по каждой модели</div>
+          </div>
+        </div>
+
+        <div class="bezel rv">
+          <h3>3 · Быстрый подключ через Diagnostic</h3>
+          <p>Кнопка <b>«Диагностика»</b> делает всё за раз: подставляет Base URL + ключ, проверяет соединение, сразу показывает список моделей и <b>авто-заполняет</b> рекомендуемые ID медиа-моделей (картинка/видео/аудио). Никакого ручного подбора.</p>
+          <ol class="diag-steps">
+            <li class="rv">Вставь Base URL + ключ (как на шаге 1).</li>
+            <li class="rv">Нажми <b>«Диагностика»</b>.</li>
+            <li class="rv">Смотри статус + модели, подтверди авто-заполнение — готово.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section id="сравнение">
       <div class="section-title rv">
         <div class="eyebrow">Сравнение</div>

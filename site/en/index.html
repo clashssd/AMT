@@ -203,6 +203,60 @@
       <div class="note rv">Requirements: Windows 10/11 x64. A model provider key or a running local model is needed for first use.</div>
     </section>
 
+    <section id="connection">
+      <div class="section-title rv">
+        <div class="eyebrow">How to connect</div>
+        <h2>Where to get a Base URL, verify models, and fast-connect</h2>
+        <p>Everything happens in Settings → Connection. Three questions, three answers below.</p>
+      </div>
+
+      <div class="connect-grid">
+        <div class="bezel rv">
+          <h3>1 · Where to get a Base URL</h3>
+          <p>A Base URL is a provider's "address". Use the list below for cloud, or your local Ollama/LM Studio address. The key comes from the provider's dashboard (any string works for local, e.g. <code>ollama</code>).</p>
+          <div class="table-wrap"><table class="providers">
+            <thead><tr><th>Provider</th><th>Base URL</th></tr></thead>
+            <tbody>
+              <tr><td>OpenAI</td><td><code>https://api.openai.com</code></td></tr>
+              <tr><td>Anthropic (Claude)</td><td><code>https://api.anthropic.com</code></td></tr>
+              <tr><td>Google (Gemini)</td><td><code>https://generativelanguage.googleapis.com</code></td></tr>
+              <tr><td>Mistral</td><td><code>https://api.mistral.ai</code></td></tr>
+              <tr><td>Replicate</td><td><code>https://api.replicate.com</code></td></tr>
+              <tr><td>Stability AI</td><td><code>https://api.stability.ai</code></td></tr>
+              <tr><td>fal.ai</td><td><code>https://fal.ai</code></td></tr>
+              <tr><td>HuggingFace</td><td><code>https://api-inference.huggingface.co</code></td></tr>
+              <tr><td>xAI (Grok)</td><td><code>https://api.x.ai</code></td></tr>
+              <tr><td>ElevenLabs</td><td><code>https://api.elevenlabs.io</code></td></tr>
+              <tr><td>Luma / Runway (video)</td><td><code>https://lumalabs.ai</code> / <code>https://api.runwayml.com</code></td></tr>
+              <tr><td><b>Local · Ollama</b></td><td><code>http://127.0.0.1:11434/v1</code></td></tr>
+              <tr><td><b>Local · LM Studio</b></td><td><code>http://127.0.0.1:1234/v1</code></td></tr>
+            </tbody>
+          </table></div>
+          <p class="footnote">Any OpenAI-compatible endpoint works too — just type your own address in the "Custom" field.</p>
+        </div>
+
+        <div class="bezel rv">
+          <h3>2 · How to verify models</h3>
+          <p>In the "Model" field you can pick from a live list. The <b>"Verify"</b> button (Settings → Connection) calls the provider and shows: whether the key is valid, what the server returned (status), and <b>which models are available right now</b> — with their capabilities (chat, image/video/audio generation).</p>
+          <div class="check-list">
+            <div class="check rv"><span class="ok">✓</span> Connection — <code>connected</code> / <code>auth_failed</code> / <code>not_found</code></div>
+            <div class="check rv"><span class="ok">✓</span> Live model list (merges <code>/models</code> and <code>/v1/models</code>)</div>
+            <div class="check rv"><span class="ok">✓</span> Capabilities detected per model</div>
+          </div>
+        </div>
+
+        <div class="bezel rv">
+          <h3>3 · Fast connect via Diagnostic</h3>
+          <p>The <b>"Diagnostic"</b> button does it all at once: plugs in the Base URL + key, checks the connection, shows the model list, and <b>auto-fills</b> the recommended media-model IDs (image/video/audio). No manual guessing.</p>
+          <ol class="diag-steps">
+            <li class="rv">Paste Base URL + key (as in step 1).</li>
+            <li class="rv">Press <b>"Diagnostic"</b>.</li>
+            <li class="rv">Review status + models, confirm the auto-fill — done.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section id="comparison">
       <div class="section-title rv">
         <div class="eyebrow">Comparison</div>

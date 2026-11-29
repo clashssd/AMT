@@ -1,8 +1,19 @@
 {
-  "version": "1.1.29",
+  "version": "1.1.30",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.30",
+      "date": "2026-11-29",
+      "title": "Премиум-дизайн панели диагностики + проверка другого ключа/ссылки + поле Модель перенесено на страницу Подключение",
+      "changes": [
+        "Панель «Диагностика провайдера» полностью переработана в премиум-дизайне: double-bezel (внешний кожух + внутренний корпус), SVG-иконки вместо эмодзи, кастомные cubic-bezier анимации, capability-точки (text/image/video/audio), method-бейджи (POST/GET), scrollable model list.",
+        "Новая функция «Проверить другой ключ/ссылку»: независимые поля Override Base URL + Override API Key — можно проверить ЛЮБОЙ другой ключ или endpoint, не меняя основные поля формы. Пустые override = использовать текущие значения формы.",
+        "Поле «Модель» (id=model) перенесено со страницы «Модель и параметры» на страницу «Подключение» (над панелью диагностики). Все остальные параметры (Max Tokens, Context Window, Top P, Temperature, Stop, System prompt и т.д.) остались на своей странице.",
+        "JS полностью переписан с inline SVG-иконками (Phosphor-Light style), все классы .pxd-* (premium diagnostics). Новый CSS-файл frontend/css/providers-diagnose.css."
+      ]
+    },
     {
       "version": "1.1.29",
       "date": "2026-11-29",

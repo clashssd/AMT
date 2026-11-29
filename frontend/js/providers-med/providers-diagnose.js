@@ -1,19 +1,20 @@
 /**
- * Provider Diagnosis — на странице «Подключение» (sec-connect).
- * Пользователь вводит base_url + api_key (уже есть в форме) → нажимает
- * «Диагностировать» → показывает:
- *   - статус подключения (connected / auth_failed / unreachable / not_found)
- *   - список моделей (live /v1/models + fallback из providers.json)
- *   - endpoints (Chat, Image, Video, Audio, STT)
- *   - кнопку «Заполнить автоматически» → автозаполняет все поля
- *     (base_url, chat model, imageKey/BaseUrl/Model, videoKey/BaseUrl/Model,
- *      audioKey/BaseUrl/Model, audioVoiceId) и сохраняет настройки.
+ * Provider Diagnostics — на странице «Подключение» (sec-connect).
  *
- * Coding-поля НЕ заполняют��я (по требованию пользователя).
+ * Пользователь вводит base_url + api_key (из полей выше или из override)
+ * → нажимает «Диагностировать» → показывает:
+ *   - статус подключения (SVG-иконка + детальный текст)
+ *   - провайдера (SVG + имя + id)
+ *   - endpoints (method badge + URL)
+ *   - модели (monospace + capability dots)
+ *   - recommended values
  *
- * Provider-neutral: никакого хардкода провайдеров. Данные приходят с
- * бэкенд-эндпоинта /api/providers/diagnose (сам бэкенд матчит providers.json
- * и ходит в /v1/models).
+ * Кнопка «Заполнить автоматически» автозаполняет ВСЕ медиа-поля
+ * (image/video/audio Key/BaseUrl/Model/Voice) + base_url + chat model.
+ * Coding-поля НЕ заполняются.
+ *
+ * Provider-neutral: без хардкода. Данные с бэкенд-эндпоинта
+ * /api/providers/diagnose (матчит providers.json + ходит в /v1/models).
  */
 (function () {
     'use strict';
@@ -21,26 +22,69 @@
     const btn = document.getElementById('diagnoseProviderBtn');
     const autoBtn = document.getElementById('diagnoseAutoFillBtn');
     const result = document.getElementById('diagnoseResult');
+    const overrideUrl = document.getElementById('pxdOverrideUrl');
+    const overrideKey = document.getElementById('pxdOverrideKey');
+    const overrideCheckBtn = document.getElementById('pxdOverrideCheck');
     if (!btn || !result) return;
 
-    let lastDiagnosis = null; // cached for auto-fill
+    let lastDiagnosis = null;
 
+    // === SVG icon helpers ===
+    function iconSearch() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>';
+    }
+    function iconCheck() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    }
+    function iconX() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    }
+    function iconBolt() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+    }
+    function iconServer() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>';
+    }
+
+    // === Get effective values (override > form fields) ===
+    function getEffectiveInputs() {
+        const formUrl = (document.getElementById('baseUrl')?.value || '').trim();
+        const formKey = (document.getElementById('apiKey')?.value || '').trim();
+        const ovUrl = (overrideUrl?.value || '').trim();
+        const ovKey = (overrideKey?.value || '').trim();
+        return {
+            base_url: ovUrl || formUrl,
+            api_key: ovKey || formKey,
+        };
+    }
+
+    // === Diagnose ===
     async function diagnose() {
         if (!btn) return;
         btn.disabled = true;
-        if (autoBtn) autoBtn.style.display = 'none';
+        autoBtn.style.display = 'none';
         lastDiagnosis = null;
 
-        const baseUrl = (document.getElementById('baseUrl')?.value || '').trim();
-        const apiKey = (document.getElementById('apiKey')?.value || '').trim();
+        const { base_url: baseUrl, api_key: apiKey } = getEffectiveInputs();
 
         if (!baseUrl || !apiKey) {
-            result.innerHTML = '<div class="model-item" style="color:#f87171">Заполните Base URL и API Key выше</div>';
+            result.innerHTML = `
+                <div class="pxd-conn failed">
+                    <div class="pxd-conn-icon">${iconX()}</div>
+                    <div>
+                        <div class="pxd-conn-label">Заполните Base URL и API Key</div>
+                        <div class="pxd-conn-detail">Используйте поля выше или override-поля ниже</div>
+                    </div>
+                </div>`;
             btn.disabled = false;
             return;
         }
 
-        result.innerHTML = '<div class="model-item">Загружаю…</div>';
+        result.innerHTML = `
+            <div class="pxd-loading">
+                <div class="pxd-spinner"></div>
+                Загружаю…
+            </div>`;
 
         try {
             const res = await fetch(`${API_BASE}/api/providers/diagnose`, {
@@ -52,157 +96,182 @@
             lastDiagnosis = data;
             renderResult(data);
         } catch (e) {
-            result.innerHTML = `<div class="model-item" style="color:#f87171">Ошибка: ${e.message}</div>`;
+            result.innerHTML = `
+                <div class="pxd-conn failed">
+                    <div class="pxd-conn-icon">${iconX()}</div>
+                    <div>
+                        <div class="pxd-conn-label">Ошибка сети</div>
+                        <div class="pxd-conn-detail">${escapeHtml(e.message)}</div>
+                    </div>
+                </div>`;
         }
         btn.disabled = false;
     }
 
+    // === Render result with new premium classes ===
     function renderResult(data) {
         if (!data) { result.innerHTML = ''; return; }
 
         let html = '';
+        const conn = data.connection || {};
+        const isConn = conn.status === 'connected';
 
         // Connection status
-        const conn = data.connection || {};
-        const statusColors = { connected: '#4ade80', auth_failed: '#f87171', unreachable: '#fb923c', not_found: '#fbbf24', error: '#f87171', unknown: '#94a3b8' };
-        const statusLabels = {
-            connected: '✅ Подключено',
-            auth_failed: '❌ Неверный ключ',
-            unreachable: '❌ Сервер недоступен',
-            not_found: '⚠️ Endpoint не найден',
-            error: '⚠️ Ошибка',
-            unknown: '❓ Неизвестно',
-        };
-        const sc = statusColors[conn.status] || '#94a3b8';
-        const sl = statusLabels[conn.status] || conn.status;
-        html += `<div class="model-item" style="border-left:3px solid ${sc};padding-left:10px;margin-bottom:10px">
-            <strong style="color:${sc}">${sl}</strong>
-            ${conn.detail ? `<div style="font-size:12px;color:var(--text-dim);margin-top:3px">${escapeHtml(conn.detail)}</div>` : ''}
-        </div>`;
+        html += `
+            <div class="pxd-conn ${isConn ? 'connected' : 'failed'}">
+                <div class="pxd-conn-icon">${isConn ? iconCheck() : iconX()}</div>
+                <div>
+                    <div class="pxd-conn-label">${isConn ? 'Подключено' : 'Проблема с подключением'}</div>
+                    ${conn.detail ? `<div class="pxd-conn-detail">${escapeHtml(conn.detail)}</div>` : ''}
+                </div>
+            </div>`;
 
-        // Provider match
+        // Provider badge
         if (data.provider_name) {
-            html += `<div class="model-item" style="margin-bottom:8px">Провайдер: <strong>${escapeHtml(data.provider_name)}</strong> <span style="font-size:11px;color:var(--text-dim)">(${escapeHtml(data.provider_match || '')})</span></div>`;
+            html += `
+                <div class="pxd-provider">
+                    ${iconServer()}
+                    <strong>${escapeHtml(data.provider_name)}</strong>
+                    ${data.provider_match ? `<span class="pxd-provider-id">${escapeHtml(data.provider_match)}</span>` : ''}
+                </div>`;
         }
 
         // Endpoints
         if (data.endpoints && data.endpoints.length) {
-            html += '<div style="margin:10px 0"><strong style="font-size:13px">Endpoints:</strong><div style="margin-top:6px">';
+            html += '<div class="pxd-section-label">Endpoints</div>';
+            html += '<div class="pxd-endpoints">';
             data.endpoints.forEach(ep => {
-                html += `<div style="font-size:12px;padding:4px 0;display:flex;gap:8px;align-items:center">
-                    <span style="min-width:90px;font-weight:600;color:var(--text-dim)">${escapeHtml(ep.label)}</span>
-                    <span style="font-size:10px;background:var(--surface-2);border-radius:4px;padding:1px 5px;color:var(--text-dim)">${ep.method}</span>
-                    <code style="font-size:11px;word-break:break-all;color:var(--accent)">${escapeHtml(ep.url)}</code>
-                </div>`;
+                const methodClass = ep.method === 'GET' ? 'get' : 'post';
+                html += `
+                    <div class="pxd-endpoint-row">
+                        <span class="pxd-ep-label">${escapeHtml(ep.label)}</span>
+                        <span class="pxd-method-badge ${methodClass}">${ep.method}</span>
+                        <code class="pxd-ep-url">${escapeHtml(ep.url)}</code>
+                    </div>`;
             });
-            html += '</div></div>';
+            html += '</div>';
         }
 
         // Models
         if (data.model_count > 0) {
-            html += `<div style="margin:10px 0"><strong style="font-size:13px">Модели (${data.model_count}):</strong><div style="margin-top:6px;max-height:200px;overflow-y:auto">`;
+            html += `<div class="pxd-section-label">Модели (${data.model_count})</div>`;
+            html += '<div class="pxd-models-list">';
             (data.models || []).forEach(m => {
-                const caps = (m.capabilities || []).map(c => {
-                    const icons = { text: '💬', image: '🖼️', video: '🎬', audio: '🔊', unknown: '❓' };
-                    return `<span title="${c}" style="margin-right:2px">${icons[c] || c}</span>`;
-                }).join('');
-                html += `<div class="model-item" style="padding:3px 0;font-size:12px"><code>${escapeHtml(m.id)}</code> <span style="font-size:11px">${caps}</span></div>`;
+                const caps = m.capabilities || [];
+                const dots = caps.map(c => `<span class="pxd-cap-dot ${c}" title="${c}"></span>`).join('');
+                html += `
+                    <div class="pxd-model-row">
+                        <span class="pxd-model-name">${escapeHtml(m.id)}</span>
+                        <span class="pxd-caps">${dots}</span>
+                    </div>`;
             });
-            html += '</div></div>';
+            html += '</div>';
         } else {
-            html += '<div class="model-item" style="color:var(--text-dim);font-size:12px">Модели не обнаружены (live API не ответил). Используются дефолты из providers.json.</div>';
+            html += `<div class="pxd-model-row" style="color:var(--text-dim, #64748b);font-size:12px;padding:6px 8px">Модели не обнаружены — использованы дефолты из шаблонов</div>`;
         }
 
-        // Recommended values preview
+        // Recommended values
         const rec = data.recommended || {};
         if (rec.image_model || rec.video_model || rec.audio_model || rec.chat_model) {
-            html += '<div style="margin:10px 0;padding:10px;background:var(--surface-2);border-radius:8px"><strong style="font-size:13px">Рекомендуемое заполнение:</strong><div style="margin-top:6px;font-size:12px">';
-            if (rec.chat_model) html += `<div>💬 Chat: <code>${escapeHtml(rec.chat_model)}</code></div>`;
-            if (rec.image_model) html += `<div>🖼️ Image: <code>${escapeHtml(rec.image_model)}</code>${rec.image_base_url ? ` → <code>${escapeHtml(rec.image_base_url)}</code>` : ''}</div>`;
-            if (rec.video_model) html += `<div>🎬 Video: <code>${escapeHtml(rec.video_model)}</code>${rec.video_base_url ? ` → <code>${escapeHtml(rec.video_base_url)}</code>` : ''}</div>`;
-            if (rec.audio_model) html += `<div>🔊 Audio: <code>${escapeHtml(rec.audio_model)}</code>${rec.audio_base_url ? ` → <code>${escapeHtml(rec.audio_base_url)}</code>` : ''}${rec.audio_voice ? ` (voice: ${escapeHtml(rec.audio_voice)})` : ''}</div>`;
-            html += '</div></div>';
+            html += '<div class="pxd-recommended">';
+            html += '<div class="pxd-section-label">Рекомендуемое заполнение</div>';
+            if (rec.chat_model) html += `<div class="pxd-rec-row"><span class="pxd-rec-label">Chat</span><code>${escapeHtml(rec.chat_model)}</code></div>`;
+            if (rec.image_model) html += `<div class="pxd-rec-row"><span class="pxd-rec-label">Image</span><code>${escapeHtml(rec.image_model)}</code>${rec.image_base_url ? `<span class="pxd-rec-arrow">→</span><code>${escapeHtml(rec.image_base_url)}</code>` : ''}</div>`;
+            if (rec.video_model) html += `<div class="pxd-rec-row"><span class="pxd-rec-label">Video</span><code>${escapeHtml(rec.video_model)}</code>${rec.video_base_url ? `<span class="pxd-rec-arrow">→</span><code>${escapeHtml(rec.video_base_url)}</code>` : ''}</div>`;
+            if (rec.audio_model) html += `<div class="pxd-rec-row"><span class="pxd-rec-label">Audio</span><code>${escapeHtml(rec.audio_model)}</code>${rec.audio_base_url ? `<span class="pxd-rec-arrow">→</span><code>${escapeHtml(rec.audio_base_url)}</code>` : ''}${rec.audio_voice ? ` <span class="pxd-rec-arrow" style="font-size:11px">(voice: ${escapeHtml(rec.audio_voice)})</span>` : ''}</div>`;
+            html += '</div>';
         }
 
         result.innerHTML = html;
 
-        // Show auto-fill button if we have something to fill
         if (autoBtn && data.ok) {
             autoBtn.style.display = '';
         }
     }
 
+    // === Auto-fill ===
     function autoFill() {
         if (!lastDiagnosis || !lastDiagnosis.recommended) return;
         const r = lastDiagnosis.recommended;
         const conn = lastDiagnosis.connection || {};
-        // Only auto-fill if connection is at least "auth_failed" or "connected"
-        // (not "unreachable" — user probably has wrong base URL)
+        const { api_key: formKey } = getEffectiveInputs();
+
         if (conn.status === 'unreachable') {
-            result.innerHTML = '<div class="model-item" style="color:#fb923c">⚠️ Сервер недоступен — проверьте Base URL. Автозаполнение не рекомендуется.</div>';
+            result.innerHTML = `
+                <div class="pxd-conn failed">
+                    <div class="pxd-conn-icon">${iconX()}</div>
+                    <div>
+                        <div class="pxd-conn-label">Сервер недоступен</div>
+                        <div class="pxd-conn-detail">Проверьте Base URL. Автозаполнение не рекомендуется.</div>
+                    </div>
+                </div>`;
             return;
         }
 
-        const apiKeyVal = (document.getElementById('apiKey')?.value || '').trim();
-        const baseUrlVal = (document.getElementById('baseUrl')?.value || '').trim();
-
-        // Fill base_url + chat model
-        if (r.base_url) {
-            const el = document.getElementById('baseUrl');
-            if (el) el.value = r.base_url;
-        }
-        if (r.chat_model) {
-            const el = document.getElementById('model');
-            if (el) el.value = r.chat_model;
-        }
-
-        // Fill media keys (imageKey/BaseUrl/Model, videoKey/BaseUrl/Model, audioKey/BaseUrl/Model)
-        // Use the same api_key for all media (user entered one key)
-        const mediaKey = apiKeyVal;
-
+        // Fill form fields
         const fills = [
-            ['imageKey', mediaKey],
-            ['imageBaseUrl', r.image_base_url || baseUrlVal],
+            ['baseUrl', r.base_url],
+            ['model', r.chat_model],
+            ['imageKey', formKey],
+            ['imageBaseUrl', r.image_base_url || ''],
             ['imageModel', r.image_model || ''],
-            ['videoKey', mediaKey],
-            ['videoBaseUrl', r.video_base_url || baseUrlVal],
+            ['videoKey', formKey],
+            ['videoBaseUrl', r.video_base_url || ''],
             ['videoModel', r.video_model || ''],
-            ['audioKey', mediaKey],
-            ['audioBaseUrl', r.audio_base_url || baseUrlVal],
+            ['audioKey', formKey],
+            ['audioBaseUrl', r.audio_base_url || ''],
             ['audioModel', r.audio_model || ''],
             ['audioVoiceId', r.audio_voice || ''],
         ];
 
-        // Fill media path overrides (provider-specific)
-        const providerMatch = lastDiagnosis.provider_match || '';
-        const dialect = lastDiagnosis.provider_dialect || {};
-        // (dialect flags are used by the backend's resolve_dialect — no need to fill path fields)
-
         fills.forEach(([id, val]) => {
             const el = document.getElementById(id);
-            if (el && val !== undefined) {
+            if (el && val !== undefined && val !== null) {
                 el.value = val;
             }
         });
 
-        // Also fill coding fields if empty (don't overwrite)
-        // (User said NOT to fill coding — skip)
-
-        // Save settings to server
         if (typeof saveSettings === 'function') {
             saveSettings();
-            result.innerHTML = '<div class="model-item" style="color:#4ade80">✅ Настройки заполнены и сохранены. Перейдите на вкладку «Медиа-ключи» для проверки.</div>';
         }
+
+        result.innerHTML = `
+            <div class="pxd-flash">
+                ${iconCheck()}
+                Настройки заполнены и сохранены
+            </div>`;
+    }
+
+    // === Override "Check" button ===
+    function handleOverrideCheck() {
+        if (!overrideUrl || !overrideKey) return;
+        const ovUrl = (overrideUrl.value || '').trim();
+        const ovKey = (overrideKey.value || '').trim();
+        if (!ovUrl || !ovKey) {
+            // No override values — clear them and use form fields
+            overrideUrl.value = '';
+            overrideKey.value = '';
+            diagnose();
+            return;
+        }
+        // Put override values into the main form fields so everything is consistent
+        document.getElementById('baseUrl').value = ovUrl;
+        document.getElementById('apiKey').value = ovKey;
+        // Clear override fields
+        overrideUrl.value = '';
+        overrideKey.value = '';
+        diagnose();
     }
 
     function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // Event listeners
+    // === Event listeners ===
     btn.addEventListener('click', diagnose);
     if (autoBtn) autoBtn.addEventListener('click', autoFill);
+    if (overrideCheckBtn) overrideCheckBtn.addEventListener('click', handleOverrideCheck);
 
     // Expose for testing
-    window._providerDiagnose = { diagnose, autoFill, escapeHtml };
+    window._providerDiagnose = { diagnose, autoFill, escapeHtml, getEffectiveInputs };
 })();

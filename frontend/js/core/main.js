@@ -5723,11 +5723,15 @@ async function renderGenInChat(item, hostEl) {
         return readFileAsBase64(att.file).catch(() => '');
     };
     if (kind === 'image') {
-        wrap.innerHTML = '<div class="gen-inline-note">Генерирую картинку…</div>';
+        wrap.innerHTML = '<div class="gen-loading-card"><div class="gen-spinner"></div><div class="gen-loading-text"><div class="gen-loading-label">Генерирую изображение</div><div class="gen-loading-bar"><div class="gen-loading-bar-fill"></div></div></div></div>';
         container.appendChild(wrap);
+        const _bar = wrap.querySelector('.gen-loading-bar-fill');
+        let _p = 0;
+        const _prog = setInterval(() => { _p = Math.min(_p + Math.random() * 15 + 5, 92); if (_bar) _bar.style.width = _p + '%'; }, 800);
         const ref = await attachedRefB64();
         const res = await post({ kind: 'image', prompt: item.prompt, size: '1024x1024', use_settings_key: true, save: true, paths: buildPathsObj(),
                                  ...(ref ? { ref_image_b64: ref } : {}) });
+        clearInterval(_prog);
         wrap.innerHTML = '';
         if (res.ok && (res.b64 || res.url)) {
             const img = document.createElement('img');
@@ -5749,9 +5753,13 @@ async function renderGenInChat(item, hostEl) {
             wrap.innerHTML = `<div class="gen-inline-err">Ваш ключ не поддерживает картинки. Укажите другой (Настройки → Медиа-ключи): ${escapeHtml(res.error || '')}</div>`;
         }
     } else if (kind === 'audio') {
-        wrap.innerHTML = '<div class="gen-inline-note">Генерирую голос…</div>';
+        wrap.innerHTML = '<div class="gen-loading-card"><div class="gen-spinner"></div><div class="gen-loading-text"><div class="gen-loading-label">Генерирую аудио</div><div class="gen-loading-bar"><div class="gen-loading-bar-fill"></div></div></div></div>';
         container.appendChild(wrap);
+        const _barA = wrap.querySelector('.gen-loading-bar-fill');
+        let _pA = 0;
+        const _progA = setInterval(() => { _pA = Math.min(_pA + Math.random() * 15 + 5, 92); if (_barA) _barA.style.width = _pA + '%'; }, 800);
         const res = await post({ kind: 'audio', prompt: item.prompt, use_settings_key: true, save: true, paths: buildPathsObj() });
+        clearInterval(_progA);
         wrap.innerHTML = '';
         if (res.ok && res.b64) {
             const a = document.createElement('audio');
@@ -5764,11 +5772,15 @@ async function renderGenInChat(item, hostEl) {
             wrap.innerHTML = `<div class="gen-inline-err">Ключ не поддерживает голос. Укажите другой: ${escapeHtml(res.error || '')}</div>`;
         }
     } else if (kind === 'video') {
-        wrap.innerHTML = `<div class="gen-inline-note">Генерирую видео (${item.aspect})…</div>`;
+        wrap.innerHTML = `<div class="gen-loading-card"><div class="gen-spinner"></div><div class="gen-loading-text"><div class="gen-loading-label">Генерирую видео (${item.aspect})</div><div class="gen-loading-bar"><div class="gen-loading-bar-fill"></div></div></div></div>`;
         container.appendChild(wrap);
+        const _barV = wrap.querySelector('.gen-loading-bar-fill');
+        let _pV = 0;
+        const _progV = setInterval(() => { _pV = Math.min(_pV + Math.random() * 15 + 5, 92); if (_barV) _barV.style.width = _pV + '%'; }, 800);
         const refV = await attachedRefB64();
         const res = await post({ kind: 'video', prompt: item.prompt, aspect_ratio: item.aspect || '16:9', duration: '5', use_settings_key: true, save: true, paths: buildPathsObj(),
                                  ...(refV ? { ref_image_b64: refV } : {}) });
+        clearInterval(_progV);
         wrap.innerHTML = '';
         if (res.ok && res.url && !res.task_id) {
             // Прямой URL видео без task_id — сразу показываем

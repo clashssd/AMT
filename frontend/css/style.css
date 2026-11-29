@@ -4746,7 +4746,7 @@ input[type="file"], input[type="file"].opt-input {
     box-shadow: 0 4px 20px rgba(139,134,201,0.25);
 }
 .gen-inline-img {
-    max-height: 280px; border-radius: 10px;
+    max-height: 180px; border-radius: 10px;
     border: 1px solid rgba(255,255,255,0.08);
 }
 .gen-inline-video {
@@ -4755,6 +4755,51 @@ input[type="file"], input[type="file"].opt-input {
     background: #000;
 }
 .gen-inline-audio { max-width: 320px; }
+
+/* Медиа-генерация: loading-карточка (spinner + прогресс) */
+.gen-loading-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; border-radius: 12px;
+    background: var(--glass-bg-2, rgba(255,255,255,0.04));
+    border: 1px solid var(--glass-border, rgba(255,255,255,0.08));
+    max-width: 320px;
+}
+.gen-loading-card .gen-spinner {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 3px solid var(--glass-border, rgba(255,255,255,0.08));
+    border-top-color: var(--accent, #7c5cff);
+    animation: gen-spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+@keyframes gen-spin { to { transform: rotate(360deg); } }
+.gen-loading-card .gen-loading-text {
+    flex: 1; min-width: 0;
+}
+.gen-loading-card .gen-loading-label {
+    font-size: 13px; font-weight: 500;
+    color: var(--text-1, #e0e0e0);
+    margin-bottom: 4px;
+}
+.gen-loading-card .gen-loading-bar {
+    height: 4px; border-radius: 2px;
+    background: var(--glass-border, rgba(255,255,255,0.08));
+    overflow: hidden;
+}
+.gen-loading-card .gen-loading-bar-fill {
+    height: 100%; width: 0%; border-radius: 2px;
+    background: var(--accent, #7c5cff);
+    transition: width 0.3s ease;
+}
+
+/* Ген-ошибка / note */
+.gen-inline-err {
+    font-size: 12px; color: var(--err, #d0536a);
+    padding: 8px 0; line-height: 1.5;
+}
+.gen-inline-note {
+    font-size: 12px; color: var(--text-2, #a0a0a0);
+    padding: 4px 0; line-height: 1.4;
+}
 
 /* GEN:file карточка (выглядит как прикреплённый файл: иконка + имя + размер) */
 .gen-file-card {

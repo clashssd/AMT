@@ -1811,6 +1811,17 @@ async def call_ai_api(user_message: str, history: list[Message], settings: Setti
                     continue
 
                 if response.status_code != 200:
+                    # CDN/Cloudflare HTML-403 detection: если body начинается с HTML-маркера
+                    # (<!doctype, <html, <head) — значит запрос попал на CDN-блок, а не на API.
+                    # Повторяем с /v1-суффиксом (тот же паттерн, что в test_connection/providers_diagnose).
+                    _body_l = response.text.lstrip().lower()
+                    _is_html = _body_l.startswith("<!doctype") or _body_l.startswith("<html") or _body_l.startswith("<head")
+                    if response.status_code in (401, 403) and _is_html and not url.rstrip("/").endswith("/v1"):
+                        _new_url = f"{url.rstrip('/')}/v1/chat/completions"
+                        log_chat_event("CDN_RETRY", {"model": model, "status": response.status_code, "from_url": url, "to_url": _new_url})
+                        url = _new_url
+                        base_url = base_url.rstrip("/") + "/v1"
+                        continue
                     log_chat_event("ERROR", {"model": model, "status": response.status_code, "detail": response.text[:100]})
                     raise HTTPException(
                         status_code=response.status_code,

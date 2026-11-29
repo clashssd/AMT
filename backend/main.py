@@ -5662,6 +5662,14 @@ async def providers_diagnose(payload: ProviderDiagnoseIn):
                         models_endpoint_used = ep
                         break
                     elif resp.status_code in (401, 403):
+                        # Cloudflare/CDN может вернуть 403 на неправильный URL (HTML, не JSON).
+                        # Реальный 401/403 от API — JSON body. Если JSON — ключ невалиден, break.
+                        # Если HTML (DOCTYPE) — URL неправильный, пробовать следующий кандидат.
+                        _body = resp.text.lstrip().lower()
+                        _is_html = _body.startswith("<!doctype") or _body.startswith("<html") or _body.startswith("<head")
+                        if _is_html and candidates.index(ep) < len(candidates) - 1:
+                            connection = {"status": "not_found", "detail": f"HTTP {resp.status_code}: {ep} (CDN) — пробую другой путь"}
+                            continue
                         connection = {"status": "auth_failed", "detail": f"HTTP {resp.status_code}: ключ отклонён ({resp.text[:100]})"}
                         break
                     elif resp.status_code == 404:

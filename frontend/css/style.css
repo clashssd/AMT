@@ -1132,6 +1132,8 @@ main.page.active {
     line-height: 1.6;
     word-wrap: break-word;
     white-space: pre-wrap;
+    width: fit-content;
+    max-width: 100%;
 }
 
 .message.user .message-content {

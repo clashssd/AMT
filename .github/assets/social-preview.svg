@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="AMT Chat — local AI assistant for Windows">
+  <defs>
+    <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#05050a"/>
+      <stop offset="100%" stop-color="#11131a"/>
+    </linearGradient>
+    <linearGradient id="sp-robot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d6e0ee"/>
+      <stop offset="100%" stop-color="#a8b6cd"/>
+    </linearGradient>
+    <linearGradient id="sp-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b86c9"/>
+      <stop offset="100%" stop-color="#5a5486"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect width="1280" height="640" fill="url(#sp-bg)"/>
+
+  <!-- left: logo + wordmark -->
+  <g transform="translate(120,180)">
+    <circle cx="90" cy="90" r="88" fill="#0a0f1a" stroke="#8b86c9" stroke-width="5"/>
+    <ellipse cx="90" cy="78" rx="52" ry="42" fill="url(#sp-robot)"/>
+    <circle cx="34" cy="78" r="9" fill="#8b86c9"/>
+    <circle cx="146" cy="78" r="9" fill="#8b86c9"/>
+    <circle cx="72" cy="74" r="14" fill="#0a0f1a"/>
+    <circle cx="108" cy="74" r="14" fill="#0a0f1a"/>
+    <circle cx="68" cy="70" r="3.5" fill="#ebf0ff"/>
+    <circle cx="104" cy="70" r="3.5" fill="#ebf0ff"/>
+    <line x1="90" y1="32" x2="90" y2="20" stroke="#8b86c9" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="90" cy="18" r="4.5" fill="#8b86c9"/>
+    <text x="90" y="206" text-anchor="middle"
+          font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
+          font-weight="800" font-size="30" letter-spacing="5"
+          fill="#aba5c9">AMT</text>
+  </g>
+
+  <!-- one-liner (right of logo) -->
+  <text x="360" y="210" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
+        font-weight="800" font-size="48" fill="#ffffff">AMT Chat</text>
+  <text x="362" y="268" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
+        font-size="26" fill="#d0d0d0">Local AI assistant for Windows.</text>
+  <text x="362" y="308" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
+        font-size="22" fill="#8a8a9a">No cloud. No account. No telemetry.</text>
+
+  <!-- capability chips -->
+  <g font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="20" fill="#d0d0d0">
+    <g transform="translate(362,360)">
+      <rect x="0" y="0" width="150" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="75" y="29" text-anchor="middle">any model</text>
+    </g>
+    <g transform="translate(526,360)">
+      <rect x="0" y="0" width="170" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="85" y="29" text-anchor="middle">agents &amp; skills</text>
+    </g>
+    <g transform="translate(710,360)">
+      <rect x="0" y="0" width="150" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="75" y="29" text-anchor="middle">MCP tools</text>
+    </g>
+    <g transform="translate(362,418)">
+      <rect x="0" y="0" width="180" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="90" y="29" text-anchor="middle">offline voice</text>
+    </g>
+    <g transform="translate(556,418)">
+      <rect x="0" y="0" width="210" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="105" y="29" text-anchor="middle">media generation</text>
+    </g>
+    <g transform="translate(780,418)">
+      <rect x="0" y="0" width="120" height="44" rx="22" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+      <text x="60" y="29" text-anchor="middle">MIT</text>
+    </g>
+  </g>
+
+  <!-- bottom accent bar + repo -->
+  <rect x="0" y="560" width="1280" height="4" fill="url(#sp-bar)"/>
+  <text x="362" y="606" font-family="Consolas, 'Courier New', monospace"
+        font-size="22" fill="#8a8a9a">github.com/clashssd/AMT</text>
+</svg>

@@ -1,12 +1,65 @@
-# AMT Chat
+﻿# AMT Chat
 
 > **English:** [README_EN.md](README_EN.md) · **History:** [docs/CHANGELOG.md](docs/CHANGELOG.md) · **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Contributing:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
 
-**Local AI assistant** — чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, система агентов/скиллов/личностей, оркестратор качества, лонг-терм память, безопасные инструменты, встроенный медиа-плеер и расширяемая система плагинов.
+<p align="center">
+  <img src="frontend/assets/icon-256.png" alt="AMT Chat" width="120" />
+</p>
 
-Работает **полностью локально**: бэкенд — FastAPI (Python), фронтенд — vanilla JS (без фреймворков), оболочка — Electron. API-ключ и все данные хранятся **только на вашей машине**.
+<h1 align="center">AMT Chat</h1>
+
+<p align="center">
+  <b>Локальный ИИ-ассистент для Windows.</b><br/>
+  Чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов,
+  агенты/скиллы/личности, оркестратор качества, лонг-терм память, безопасные
+  инструменты, встроенный медиа-плеер и расширяемые плагины.
+</p>
+
+<p align="center">
+  Работает <b>полностью локально</b>: бэкенд — FastAPI (Python), фронтенд — vanilla JS
+(без фреймворков), оболочка — Electron. API-ключ и все данные хранятся только на вашей машине.
+</p>
+
+<p align="center">
+  <img alt="version" src="https://img.shields.io/badge/version-1.1.48-blue">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4">
+  <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB">
+  <img alt="tests" src="https://img.shields.io/badge/tests-58%20pytest%20%2B%2015%20node-brightgreen">
+  <img alt="PRs" src="https://img.shields.io/badge/PRs-welcome-brightgreen">
+  <img alt="CI" src="https://github.com/clashssd/AMT/actions/workflows/ci.yml/badge.svg">
+</p>
+
+<p align="center">
+  <a href="https://github.com/clashssd/AMT/releases/latest"><b>Скачать для Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="#быстрый-старт">Быстрый старт</a>
+  &nbsp;·&nbsp;
+  <a href="docs/INDEX.md">Документация</a>
+  &nbsp;·&nbsp;
+  <a href="README_EN.md">English</a>
+</p>
 
 ---
+
+## Демо
+
+> GIF и скриншоты появятся после съёмки — чеклист: [SCREENSHOT-CHECKLIST.md](.github/assets/SCREENSHOT-CHECKLIST.md), раскадровка: [GIF-SCRIPT.md](.github/assets/GIF-SCRIPT.md).
+
+**Демо (10 секунд):** вопрос → tool-call с подтверждением → сгенерированная картинка → смена темы.
+
+<!-- AMT-SCREENHOLD: demo.gif -->
+<!-- <p align="center"><img src=".github/assets/demo.gif" alt="Демо AMT Chat: чат, tool-call, медиа, тема" width="100%"></p> -->
+
+<!-- AMT-SCREENHOLD: shot-chat.png (Чат: markdown, код-блок, аватар агента) -->
+<!-- AMT-SCREENHOLD: shot-mcp.png (MCP: 4 пресета, статусы) -->
+<!-- AMT-SCREENHOLD: shot-agents.png (Агенты/скиллы) -->
+<!-- AMT-SCREENHOLD: shot-voice.png (Голос: wake-word, статусы) -->
+<!-- AMT-SCREENHOLD: shot-media.png (Медиа: сгенерированная картинка) -->
+<!-- AMT-SCREENHOLD: shot-themes.png (Темы: редактор, 2–3 темы) -->
+
+---
+
 
 ## Возможности
 
@@ -41,7 +94,7 @@
 
 ### Память
 
-- **Л��нг-терм факты** между чатами, автоматически подставляются в системный промпт.
+- **Лонг-терм факты** между чатами, автоматически подставляются в системный промпт.
 - **Лимит и очистка** в «Настройки → Память».
 
 ### Медиа-генерация
@@ -193,7 +246,7 @@ npm start              # запустит Electron: поднимет Python-бэ
 
 Electron находит `backend/.venv/Scripts/python.exe` (или используйте `AMT_PYTHON`). Бэкенд стартует на `127.0.0.1:8000`, фронтенд грузится с этого URL.
 
-Окно — frameless: собственный тайтлбар нарисован в HTML и следует активной теме приложения; нативная серая полоса Windows-заголов��а не показывается.
+Окно — frameless: собственный тайтлбар нарисован в HTML и следует активной теме приложения; нативная серая полоса Windows-заголовка не показывается.
 
 ---
 

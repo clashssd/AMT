@@ -1,0 +1,85 @@
+# AMT Chat — CI
+#
+# Runs on every push to main and on pull requests.
+# Two jobs:
+#   - tests: fast, hermetic — pytest (headless) + node tests. No PyInstaller /
+#     electron build, so it stays quick and deterministic on CI.
+#   - security-audit: opt-in deeper audit (skipped on PRs without the label
+#     to keep PRs fast).
+#
+# A separate, tag-triggered workflow builds the PyInstaller backend +
+# electron-builder installer and uploads release artifacts.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# One active run at a time per ref; cancel older in-progress runs.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: pytest + node tests
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    env:
+      # Make desktop-interaction tests skip instead of failing on CI.
+      AMT_HEADLESS: "1"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt pytest
+
+      - name: Run pytest (headless)
+        run: pytest tests/ -q
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run node test suite
+        run: node tests/run_js_tests.js
+
+  security-audit:
+    name: security audit
+    # Run on main pushes; on PRs only when the "audit" label is present.
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'audit')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      AMT_HEADLESS: "1"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt pytest
+
+      - name: Run security audit
+        run: python tests/run_security_audit.py

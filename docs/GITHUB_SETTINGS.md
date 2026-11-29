@@ -73,7 +73,7 @@ https://github.com/clashssd/AMT
 2. **Settings → Social preview**
    - **Title:** AMT Chat — local AI assistant
    - **Description:** (вставьте Social Preview Text)
-   - **Image:** (если есть) `docs/assets/social-preview.png` (создать позже в Блоке 2)
+   - **Image:** (если есть) `.github/assets/social-preview.svg` (создать позже в Блоке 2)
    - Сохранить
 
 3. **Settings → General → About → Website** (если Pages запущен)

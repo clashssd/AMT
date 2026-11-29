@@ -2,9 +2,61 @@
 
 > **Русский:** [README.md](README.md) · **History:** [docs/CHANGELOG.md](docs/CHANGELOG.md) · **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Contributing:** [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
 
-**Local AI assistant** — chat with any OpenAI-compatible or local model, generate media/files, agent/skill/persona system, quality orchestrator, long-term memory, safe tools, built-in media player, and extensible plugin system.
+<p align="center">
+  <img src="frontend/assets/icon-256.png" alt="AMT Chat" width="120" />
+</p>
 
-Runs **fully locally**: backend — FastAPI (Python), frontend — vanilla JS (no frameworks), shell — Electron. API key and all data stay **on your machine only**.
+<h1 align="center">AMT Chat</h1>
+
+<p align="center">
+  <b>A local-first AI assistant for Windows.</b><br/>
+  Chat with any OpenAI-compatible or local model, generate media and files,
+  agents/skills/personas, quality orchestrator, long-term memory, safe tools,
+  a built-in media player, and an extensible plugin system.
+</p>
+
+<p align="center">
+  Runs <b>fully locally</b>: backend — FastAPI (Python), frontend — vanilla JS
+  (no frameworks), shell — Electron. Your API key and all data stay on your machine only.
+</p>
+
+<p align="center">
+  <img alt="version" src="https://img.shields.io/badge/version-1.1.48-blue">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4">
+  <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB">
+  <img alt="tests" src="https://img.shields.io/badge/tests-58%20pytest%20%2B%2015%20node-brightgreen">
+  <img alt="PRs" src="https://img.shields.io/badge/PRs-welcome-brightgreen">
+  <img alt="CI" src="https://github.com/clashssd/AMT/actions/workflows/ci.yml/badge.svg">
+</p>
+
+<p align="center">
+  <a href="https://github.com/clashssd/AMT/releases/latest"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="#quick-install-no-build">Quick start</a>
+  &nbsp;·&nbsp;
+  <a href="docs/INDEX.md">Docs</a>
+  &nbsp;·&nbsp;
+  <a href="README.md">Русский</a>
+</p>
+
+---
+
+## Demo
+
+> GIF and screenshots will be added after filming — checklist: [SCREENSHOT-CHECKLIST.md](.github/assets/SCREENSHOT-CHECKLIST.md), storyboard: [GIF-SCRIPT.md](.github/assets/GIF-SCRIPT.md).
+
+**Demo (10 s):** question → tool-call with approval → generated image → theme switch.
+
+<!-- AMT-SCREENHOLD: demo.gif -->
+<!-- <p align="center"><img src=".github/assets/demo.gif" alt="AMT Chat demo: chat, tool-call, media, theme" width="100%"></p> -->
+
+<!-- AMT-SCREENHOLD: shot-chat.png (Chat: markdown, code block, agent avatar) -->
+<!-- AMT-SCREENHOLD: shot-mcp.png (MCP: 4 presets, statuses) -->
+<!-- AMT-SCREENHOLD: shot-agents.png (Agents/skills) -->
+<!-- AMT-SCREENHOLD: shot-voice.png (Voice: wake-word, statuses) -->
+<!-- AMT-SCREENHOLD: shot-media.png (Media: generated image) -->
+<!-- AMT-SCREENHOLD: shot-themes.png (Themes: editor, 2–3 themes) -->
 
 ---
 

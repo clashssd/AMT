@@ -47,16 +47,20 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt pytest
+      - name: Install Python test dependencies
+        # Minimal set the headless pytest suite imports at collection time.
+        # The full requirements.txt pulls binary wheels (vosk, playwright,
+        # pyinstaller, office libs) that fail or time out on windows-latest —
+        # none of them are imported by the tests (vosk/comtypes/playwright are
+        # imported lazily inside functions only).
+        run: pip install "fastapi>=0.110.0" "httpx>=0.26.0" "pydantic>=2.6.0" "cryptography>=42.0.0" "pytest>=8.0" "pytest-asyncio>=0.23"
 
       - name: Run pytest (headless)
         run: pytest tests/ -q
 
-      - name: Install Node dependencies
-        run: npm ci
-
       - name: Run node test suite
+        # The JS tests are dependency-free (run_js_tests.js just spawns each
+        # test_*.js with node), so no npm install / npm ci is needed.
         run: node tests/run_js_tests.js
 
   security-audit:
@@ -78,8 +82,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt pytest
-
       - name: Run security audit
+        # Pure stdlib (urllib/socket); no pip install needed.
         run: python tests/run_security_audit.py

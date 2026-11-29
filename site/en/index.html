@@ -6,7 +6,7 @@
   <title>AMT Chat — local AI assistant for Windows</title>
   <meta name="description" content="AMT Chat is a local-first AI workspace for Windows: chat with any OpenAI-compatible or local model, generate media & files, build agents and MCP tools, offline voice. No cloud, no account, no telemetry. Open core (MIT).">
   <link rel="canonical" href="https://clashssd.github.io/AMT/en/">
-  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="icon" href="../assets/favicon.ico">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AMT Chat — local AI assistant for Windows">
   <meta property="og:description" content="Chat with any model, generate media, build agents & MCP tools, offline voice — no cloud, account, or telemetry. Open core (MIT).">
@@ -46,63 +46,74 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="../css/site.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <div class="brand">
-        <img src="/assets/logo.svg" alt="AMT Chat">
-        <span>AMT Chat <span class="sub">— local AI</span></span>
+      <div class="nav-pill">
+        <div class="brand">
+          <img src="../assets/logo.svg" alt="AMT Chat">
+          <span>AMT Chat <span class="sub">— local AI</span></span>
+        </div>
+        <nav class="site-nav">
+          <a href="#features">Features</a>
+          <a href="#start">Start</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#security">Security</a>
+          <a class="gh" href="https://github.com/clashssd/AMT">GitHub</a>
+          <button class="lang-toggle" id="langToggle" type="button"><span class="dot"></span>Русский</button>
+        </nav>
       </div>
-      <nav class="site-nav">
-        <a href="#features">Features</a>
-        <a href="#start">Start</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#security">Security</a>
-        <a href="https://github.com/clashssd/AMT">GitHub</a>
-        <button class="lang-toggle" id="langToggle" type="button">Русский</button>
-      </nav>
     </div>
   </header>
 
+  <main>
   <div class="container">
     <section class="hero" id="hero">
-      <img class="logo" src="/assets/logo.svg" alt="AMT Chat">
-      <h1>AMT Chat</h1>
-      <p class="tagline">Local AI assistant for Windows</p>
-      <p class="one">Chat with any OpenAI-compatible or local model, generate media & files, build agents/skills/personas, an orchestrator, MCP and offline voice — <b style="color:var(--text)">no cloud, no account, no telemetry</b>.</p>
+      <div class="hero-orb"></div>
+      <img class="hero-logo rv" src="../assets/logo.svg" alt="AMT Chat">
+      <h1 class="rv">AMT <span class="grad">Chat</span></h1>
+      <p class="tagline rv">Local AI assistant for Windows</p>
+      <p class="one rv">Chat with any OpenAI-compatible or local model, generate media & files, build agents/skills/personas, an orchestrator, MCP and offline voice — <b>no cloud, no account, no telemetry</b>.</p>
 
-      <div class="badges">
-        <span class="badge">v1.1.48</span>
+      <div class="badges rv">
+        <span class="badge accent">v1.1.48</span>
         <span class="badge">Open core (MIT)</span>
         <span class="badge">Windows 10/11</span>
         <span class="badge">Python 3.12+</span>
         <span class="badge">58 pytest + 15 node</span>
       </div>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Download for Windows</a>
-        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub</a>
+      <div class="cta-row rv">
+        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Download for Windows <span class="arrow">↗</span></a>
+        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub <span class="arrow">↗</span></a>
       </div>
     </section>
 
     <section id="problem">
-      <div class="section-title">
-        <div class="eyebrow">The problem</div>
-        <h2>Your chats and keys should not live on someone else's server</h2>
-        <p>Most AI clients force an account and ship your data to the cloud. AMT Chat is different: a local FastAPI backend, a vanilla-JS frontend (no framework), and an Electron shell. Your API key and all data stay on your machine.</p>
+      <div class="problem-grid">
+        <div class="lead rv">
+          <div class="eyebrow">The problem</div>
+          <h2>Your chats and keys should not live on someone else's server</h2>
+          <p>Most AI clients force an account and ship your data to the cloud. AMT Chat is different: a local FastAPI backend, a vanilla-JS frontend (no framework), and an Electron shell. Your API key and all data stay on your machine.</p>
+        </div>
+        <div class="problem-side">
+          <div class="mini bezel rv"><div class="k">No cloud</div><div class="v">All data and keys live on your PC. The backend listens on 127.0.0.1:8000.</div></div>
+          <div class="mini bezel rv"><div class="k">No account</div><div class="v">No sign-up, no telemetry. Launch it and use it.</div></div>
+          <div class="mini bezel rv"><div class="k">Open core</div><div class="v">MIT core, readable vanilla stack. Fork it and extend it.</div></div>
+        </div>
       </div>
     </section>
 
     <section id="features">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Features</div>
         <h2>What's inside</h2>
       </div>
       <div class="feature-grid">
-        <div class="card">
-          <span class="ico">💬</span>
+        <div class="card bezel card--wide rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z" stroke-linejoin="round"/></svg></div>
           <h3>Chat & models</h3>
           <ul>
             <li>Any OpenAI-compatible or local model</li>
@@ -111,8 +122,8 @@
             <li>Markdown responses</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🤖</span>
+        <div class="card bezel card--tall rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-6 7-6s7 2.6 7 6" stroke-linecap="round"/></svg></div>
           <h3>Agents, skills, personas</h3>
           <ul>
             <li>Agent = role + prompt + model + skills</li>
@@ -121,8 +132,8 @@
             <li>Long-term memory across chats</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🔌</span>
+        <div class="card bezel card--tall rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M9 7V4h6v3M9 7l-4 4 4 4M15 7l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <h3>MCP & tools</h3>
           <ul>
             <li>4 presets: RAG, media, writer, coding</li>
@@ -131,8 +142,8 @@
             <li>Confirmations, whitelist, sandbox folder</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🎙</span>
+        <div class="card bezel card--sq rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3v10M8 7l4-4 4 4M5 21h14M7 21a5 5 0 0 1 10 0" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <h3>Voice & media</h3>
           <ul>
             <li>Offline wake-word + VAD (Vosk)</li>
@@ -141,8 +152,8 @@
             <li>Built-in media player, page screenshots</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🎨</span>
+        <div class="card bezel card--sq rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 12h16M4 16h10" stroke-linecap="round"/></svg></div>
           <h3>Customization</h3>
           <ul>
             <li>30 ready themes + editor</li>
@@ -151,8 +162,8 @@
             <li>15 slash commands, 12 hotkeys, JSONL logs</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🔒</span>
+        <div class="card bezel card--wide rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z" stroke-linejoin="round"/></svg></div>
           <h3>Security</h3>
           <ul>
             <li>The AI does nothing without your approval</li>
@@ -165,41 +176,41 @@
     </section>
 
     <section id="demo">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Demo</div>
         <h2>How it looks</h2>
         <p>The GIF and screenshots will appear after filming — checklist in the repo: <a href="https://github.com/clashssd/AMT/blob/main/.github/assets/SCREENSHOT-CHECKLIST.md">SCREENSHOT-CHECKLIST.md</a>.</p>
       </div>
       <div class="shots">
-        <figure class="shot"><div class="shot-ph">demo.gif — soon</div><figcaption>Demo (10s): question → tool-call → image → theme switch.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-chat.png</div><figcaption>Chat: markdown, code block, agent avatar.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-mcp.png</div><figcaption>MCP: 4 presets, connection statuses.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-agents.png</div><figcaption>Agents/skills: list and editor.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">demo.gif</span>soon</div><figcaption>Demo (10s): question → tool-call → image → theme switch.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-chat.png</span>soon</div><figcaption>Chat: markdown, code block, agent avatar.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-mcp.png</span>soon</div><figcaption>MCP: 4 presets, connection statuses.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-agents.png</span>soon</div><figcaption>Agents/skills: list and editor.</figcaption></figure>
       </div>
     </section>
 
     <section id="start">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Quick start</div>
         <h2>Three steps</h2>
       </div>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Download</h3><p>Grab the installer from <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Everything is bundled — no Python or Node to install.</p></div>
-        <div class="step"><div class="n">02</div><h3>Install</h3><p>SmartScreen: More info → Run anyway (the exe is unsigned — expected).</p></div>
-        <div class="step"><div class="n">03</div><h3>Connect</h3><p>Settings → Connection: Base URL, key, model. Done. Or a local model via Ollama/LM Studio.</p></div>
+        <div class="step bezel rv"><div class="n">01</div><h3>Download</h3><p>Grab the installer from <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Everything is bundled — no Python or Node to install.</p></div>
+        <div class="step bezel rv"><div class="n">02</div><h3>Install</h3><p>SmartScreen: More info → Run anyway (the exe is unsigned — expected).</p></div>
+        <div class="step bezel rv"><div class="n">03</div><h3>Connect</h3><p>Settings → Connection: Base URL, key, model. Done. Or a local model via Ollama/LM Studio.</p></div>
       </div>
-      <div class="note">Requirements: Windows 10/11 x64. A model provider key or a running local model is needed for first use.</div>
+      <div class="note rv">Requirements: Windows 10/11 x64. A model provider key or a running local model is needed for first use.</div>
     </section>
 
     <section id="comparison">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Comparison</div>
         <h2>AMT Chat vs similar tools</h2>
         <p>As of November 2026. Verify before quoting.</p>
       </div>
       <div class="table-wrap">
       <table class="cmp">
-        <thead><tr><th></th><th>AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
+        <thead><tr><th></th><th class="hl">AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
         <tbody>
           <tr><th>Open source</th><td class="y">MIT (core)</td><td class="y">Yes</td><td class="n">No</td><td class="y">Yes</td></tr>
           <tr><th>No account/cloud</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="p">self-hosted</td></tr>
@@ -215,21 +226,21 @@
     </section>
 
     <section id="architecture">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Architecture</div>
         <h2>Three processes, one local port</h2>
         <p>The renderer never talks to the model provider's internet API directly — only to its local backend. The backend is the only place that knows the API key.</p>
       </div>
       <div class="arch">
-        <img src="/assets/architecture.svg" alt="Diagram: Electron main process, FastAPI sidecar on 127.0.0.1:8000, vanilla-JS renderer, MCP processes and model provider">
+        <div class="bezel rv"><img src="../assets/architecture.svg" alt="Diagram: Electron main process, FastAPI sidecar on 127.0.0.1:8000, vanilla-JS renderer, MCP processes and model provider"></div>
       </div>
     </section>
 
     <section id="extensibility">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Extensibility</div>
         <h2>No recompilation</h2>
-        <p>Create a folder <code style="font-family:var(--mono);color:var(--text)">extensions/name/</code> with a <code style="font-family:var(--mono);color:var(--text)">manifest.json</code> and optionally <code style="font-family:var(--mono);color:var(--text)">backend.py</code> / <code style="font-family:var(--mono);color:var(--text)">index.js</code>, then restart the app.</p>
+        <p>Create a folder <code class="inline">extensions/name/</code> with a <code class="inline">manifest.json</code> and optionally <code class="inline">backend.py</code> / <code class="inline">index.js</code>, then restart the app.</p>
       </div>
       <pre><code><span class="k">extensions/my-ext/manifest.json</span>
 {
@@ -241,13 +252,14 @@
 }
 
 <span class="k"># backend.py</span>
+<span class="c"># extensions register their own tools without recompiling</span>
 def init(ctx):
     ctx.api.register("/my-tool", my_handler)</code></pre>
       <p class="footnote">Details: <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">docs/EXTENSIONS.md</a>.</p>
     </section>
 
     <section id="security">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Security</div>
         <h2>What the AI can and cannot do</h2>
         <p>The AI does nothing without your permission. Full model — <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">docs/SECURITY.md</a>.</p>
@@ -268,32 +280,33 @@ def init(ctx):
     </section>
 
     <section id="roadmap">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Roadmap</div>
         <h2>What's next</h2>
       </div>
       <div class="roadmap">
-        <div class="rm"><div class="lbl">Now</div><ul><li>Voice, media, MCP, orchestrator</li><li>30 themes + editor</li><li>Auto-update (latest.yml)</li></ul></div>
-        <div class="rm"><div class="lbl">Next</div><ul><li>Demo mode without a key</li><li>Linux/macOS dev mode</li><li>Package managers (winget/scoop)</li></ul></div>
-        <div class="rm"><div class="lbl">Ideas</div><ul><li>Paid/proprietary modules (open core)</li><li>Custom domain + cookieless analytics</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Now</div><ul><li>Voice, media, MCP, orchestrator</li><li>30 themes + editor</li><li>Auto-update (latest.yml)</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Next</div><ul><li>Demo mode without a key</li><li>Linux/macOS dev mode</li><li>Package managers (winget/scoop)</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Ideas</div><ul><li>Paid/proprietary modules (open core)</li><li>Custom domain + cookieless analytics</li></ul></div>
       </div>
     </section>
 
     <section id="faq">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">FAQ</div>
         <h2>Frequently asked</h2>
       </div>
       <div class="faq">
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Do I need an API key? <span class="pm">+</span></button><div class="faq-a">Yes — a model provider key (OpenAI-compatible) or a running local model (Ollama, LM Studio, llama.cpp). The key is stored and encrypted locally.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Where do my data go? <span class="pm">+</span></button><div class="faq-a">Everything stays on your machine: the backend listens on 127.0.0.1:8000. Only the request context goes to your chosen model provider.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Is there Linux/macOS? <span class="pm">+</span></button><div class="faq-a">The ready installer is Windows-only. Dev mode can run on other OSes but is not officially supported.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Is it paid? <span class="pm">+</span></button><div class="faq-a">The core is open core (MIT). Paid/proprietary modules (if any) are all rights reserved; the list is clarified. Your data and extensions stay yours.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Why does SmartScreen warn? <span class="pm">+</span></button><div class="faq-a">The exe is not signed with a paid code-signing certificate: More info → Run anyway. A portable copy exists. SHA256 provided.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Does it support MCP? <span class="pm">+</span></button><div class="faq-a">Yes: 4 built-in presets (RAG, media, writer, coding) plus external STDIO/HTTP MCP servers. MCP tools require confirmation by default.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Do I need an API key? <span class="pm"></span></button><div class="faq-a">Yes — a model provider key (OpenAI-compatible) or a running local model (Ollama, LM Studio, llama.cpp). The key is stored and encrypted locally.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Where do my data go? <span class="pm"></span></button><div class="faq-a">Everything stays on your machine: the backend listens on 127.0.0.1:8000. Only the request context goes to your chosen model provider.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Is there Linux/macOS? <span class="pm"></span></button><div class="faq-a">The ready installer is Windows-only. Dev mode can run on other OSes but is not officially supported.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Is it paid? <span class="pm"></span></button><div class="faq-a">The core is open core (MIT). Paid/proprietary modules (if any) are all rights reserved; the list is clarified. Your data and extensions stay yours.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Why does SmartScreen warn? <span class="pm"></span></button><div class="faq-a">The exe is not signed with a paid code-signing certificate: More info → Run anyway. A portable copy exists. SHA256 provided.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Does it support MCP? <span class="pm"></span></button><div class="faq-a">Yes: 4 built-in presets (RAG, media, writer, coding) plus external STDIO/HTTP MCP servers. MCP tools require confirmation by default.</div></div>
       </div>
     </section>
   </div>
+  </main>
 
   <footer>
     <div class="container">
@@ -320,6 +333,6 @@ def init(ctx):
     </div>
   </footer>
 
-  <script src="/js/site.js"></script>
+  <script src="../js/site.js"></script>
 </body>
 </html>

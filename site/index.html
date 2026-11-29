@@ -6,7 +6,7 @@
   <title>AMT Chat — локальный ИИ-ассистент для Windows</title>
   <meta name="description" content="AMT Chat — локальный ИИ-воркспейс для Windows: чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, агенты и MCP, офлайн-голос. Без облака, аккаунта и телеметрии. Open core (MIT).">
   <link rel="canonical" href="https://clashssd.github.io/AMT/">
-  <link rel="icon" href="/assets/favicon.ico">
+  <link rel="icon" href="assets/favicon.ico">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AMT Chat — локальный ИИ-ассистент для Windows">
   <meta property="og:description" content="Чат с любой моделью, генерация медиа, агенты и MCP, офлайн-голос — без облака, аккаунта и телеметрии. Open core (MIT).">
@@ -46,63 +46,74 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <div class="brand">
-        <img src="/assets/logo.svg" alt="AMT Chat">
-        <span>AMT Chat <span class="sub">— локальный ИИ</span></span>
+      <div class="nav-pill">
+        <div class="brand">
+          <img src="assets/logo.svg" alt="AMT Chat">
+          <span>AMT Chat <span class="sub">— локальный ИИ</span></span>
+        </div>
+        <nav class="site-nav">
+          <a href="#возможности">Возможности</a>
+          <a href="#старт">Старт</a>
+          <a href="#архитектура">Архитектура</a>
+          <a href="#безопасность">Безопасность</a>
+          <a class="gh" href="https://github.com/clashssd/AMT">GitHub</a>
+          <button class="lang-toggle" id="langToggle" type="button"><span class="dot"></span>English</button>
+        </nav>
       </div>
-      <nav class="site-nav">
-        <a href="#возможности">Возможности</a>
-        <a href="#старт">Старт</a>
-        <a href="#архитектура">Архитектура</a>
-        <a href="#безопасность">Безопасность</a>
-        <a href="https://github.com/clashssd/AMT">GitHub</a>
-        <button class="lang-toggle" id="langToggle" type="button">English</button>
-      </nav>
     </div>
   </header>
 
+  <main>
   <div class="container">
     <section class="hero" id="hero">
-      <img class="logo" src="/assets/logo.svg" alt="AMT Chat">
-      <h1>AMT Chat</h1>
-      <p class="tagline">Локальный ИИ-ассистент для Windows</p>
-      <p class="one">Чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, агенты/скиллы/личности, оркестратор, MCP и офлайн-голос — <b style="color:var(--text)">без облака, аккаунта и телеметрии</b>.</p>
+      <div class="hero-orb"></div>
+      <img class="hero-logo rv" src="assets/logo.svg" alt="AMT Chat">
+      <h1 class="rv">AMT <span class="grad">Chat</span></h1>
+      <p class="tagline rv">Локальный ИИ-ассистент для Windows</p>
+      <p class="one rv">Чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, агенты/скиллы/личности, оркестратор, MCP и офлайн-голос — <b>без облака, аккаунта и телеметрии</b>.</p>
 
-      <div class="badges">
-        <span class="badge">v1.1.48</span>
+      <div class="badges rv">
+        <span class="badge accent">v1.1.48</span>
         <span class="badge">Open core (MIT)</span>
         <span class="badge">Windows 10/11</span>
         <span class="badge">Python 3.12+</span>
         <span class="badge">58 pytest + 15 node</span>
       </div>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Скачать для Windows</a>
-        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub</a>
+      <div class="cta-row rv">
+        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Скачать для Windows <span class="arrow">↗</span></a>
+        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub <span class="arrow">↗</span></a>
       </div>
     </section>
 
     <section id="проблема">
-      <div class="section-title">
-        <div class="eyebrow">Проблема</div>
-        <h2>Ваши чаты и ключи не должны лежать на чужом сервере</h2>
-        <p>Большинство ИИ-клиентов обязывают аккаунт и отправляют данные в облако. AMT Chat устроен иначе: бэкенд — локальный FastAPI, фронтенд — vanilla JS без фреймворков, оболочка — Electron. API-ключ и все данные живут только на вашей машине.</p>
+      <div class="problem-grid">
+        <div class="lead rv">
+          <div class="eyebrow">Проблема</div>
+          <h2>Ваши чаты и ключи не должны лежать на чужом сервере</h2>
+          <p>Большинство ИИ-клиентов обязывают аккаунт и отправляют данные в облако. AMT Chat устроен иначе: бэкенд — локальный FastAPI, фронтенд — vanilla JS без фреймворков, оболочка — Electron. API-ключ и все данные живут только на вашей машине.</p>
+        </div>
+        <div class="problem-side">
+          <div class="mini bezel rv"><div class="k">Без облака</div><div class="v">Все данные и ключи — на вашем ПК. Бэкенд слушает 127.0.0.1:8000.</div></div>
+          <div class="mini bezel rv"><div class="k">Без аккаунта</div><div class="v">Ни регистрации, ни телеметрии. Запускаете — и пользуетесь.</div></div>
+          <div class="mini bezel rv"><div class="k">Открытое ядро</div><div class="v">MIT-ядро, читаемый vanilla-стек. Форкайте и допиливайте.</div></div>
+        </div>
       </div>
     </section>
 
     <section id="возможности">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Возможности</div>
         <h2>Что внутри</h2>
       </div>
       <div class="feature-grid">
-        <div class="card">
-          <span class="ico">💬</span>
+        <div class="card bezel card--wide rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z" stroke-linejoin="round"/></svg></div>
           <h3>Чат и модели</h3>
           <ul>
             <li>Любая OpenAI-совместимая или локальная модель</li>
@@ -111,8 +122,8 @@
             <li>Markdown-ответы</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🤖</span>
+        <div class="card bezel card--tall rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-6 7-6s7 2.6 7 6" stroke-linecap="round"/></svg></div>
           <h3>Агенты, скиллы, личности</h3>
           <ul>
             <li>Агент = роль + промпт + модель + скиллы</li>
@@ -121,8 +132,8 @@
             <li>Лонг-терм память между чатами</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🔌</span>
+        <div class="card bezel card--tall rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M9 7V4h6v3M9 7l-4 4 4 4M15 7l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <h3>MCP и инструменты</h3>
           <ul>
             <li>4 пресета: RAG, media, writer, coding</li>
@@ -131,8 +142,8 @@
             <li>Подтверждения, white list, sandbox-папка</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🎙</span>
+        <div class="card bezel card--sq rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3v10M8 7l4-4 4 4M5 21h14M7 21a5 5 0 0 1 10 0" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <h3>Голос и медиа</h3>
           <ul>
             <li>Офлайн wake-word + VAD (Vosk)</li>
@@ -141,8 +152,8 @@
             <li>Встроенный медиа-плеер, скриншоты страниц</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🎨</span>
+        <div class="card bezel card--sq rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 12h16M4 16h10" stroke-linecap="round"/></svg></div>
           <h3>Кастомизация</h3>
           <ul>
             <li>30 готовых тем + редактор</li>
@@ -151,8 +162,8 @@
             <li>15 slash-команд, 12 хоткеев, JSONL-логи</li>
           </ul>
         </div>
-        <div class="card">
-          <span class="ico">🔒</span>
+        <div class="card bezel card--wide rv">
+          <div class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z" stroke-linejoin="round"/></svg></div>
           <h3>Безопасность</h3>
           <ul>
             <li>ИИ не выполняет ничего без разрешения</li>
@@ -165,41 +176,41 @@
     </section>
 
     <section id="демо">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Демо</div>
         <h2>Как это выглядит</h2>
         <p>GIF и скриншоты появятся после съёмки — чеклист в репозитории: <a href="https://github.com/clashssd/AMT/blob/main/.github/assets/SCREENSHOT-CHECKLIST.md">SCREENSHOT-CHECKLIST.md</a>.</p>
       </div>
       <div class="shots">
-        <figure class="shot"><div class="shot-ph">demo.gif — скоро</div><figcaption>Демо (10 с): вопрос → tool-call → картинка → смена темы.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-chat.png</div><figcaption>Чат: markdown, код-блок, аватар агента.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-mcp.png</div><figcaption>MCP: 4 пресета, статусы подключений.</figcaption></figure>
-        <figure class="shot"><div class="shot-ph">shot-agents.png</div><figcaption>Агенты/скиллы: список и редактор.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">demo.gif</span>скоро</div><figcaption>Демо (10 с): вопрос → tool-call → картинка → смена темы.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-chat.png</span>скоро</div><figcaption>Чат: markdown, код-блок, аватар агента.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-mcp.png</span>скоро</div><figcaption>MCP: 4 пресета, статусы подключений.</figcaption></figure>
+        <figure class="shot bezel rv"><div class="shot-ph"><span class="ph-tag">shot-agents.png</span>скоро</div><figcaption>Агенты/скиллы: список и редактор.</figcaption></figure>
       </div>
     </section>
 
     <section id="старт">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Быстрый старт</div>
         <h2>Три шага</h2>
       </div>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Скачайте</h3><p>Инсталлятор из <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Всё уже внутри — Python и Node ставить не нужно.</p></div>
-        <div class="step"><div class="n">02</div><h3>Установите</h3><p>SmartScreen: «Подробнее» → «Выполнить в любом случае» (exe не подписан — это ожидаемо).</p></div>
-        <div class="step"><div class="n">03</div><h3>Подключите</h3><p>Настройки → Подключение: Base URL, ключ, модель. Готово. Или локальная модель через Ollama/LM Studio.</p></div>
+        <div class="step bezel rv"><div class="n">01</div><h3>Скачайте</h3><p>Инсталлятор из <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Всё уже внутри — Python и Node ставить не нужно.</p></div>
+        <div class="step bezel rv"><div class="n">02</div><h3>Установите</h3><p>SmartScreen: «Подробнее» → «Выполнить в любом случае» (exe не подписан — это ожидаемо).</p></div>
+        <div class="step bezel rv"><div class="n">03</div><h3>Подключите</h3><p>Настройки → Подключение: Base URL, ключ, модель. Готово. Или локальная модель через Ollama/LM Studio.</p></div>
       </div>
-      <div class="note">Требования: Windows 10/11 x64. Для первого запуска нужен API-ключ провайдера модели или запущенная локальная модель.</div>
+      <div class="note rv">Требования: Windows 10/11 x64. Для первого запуска нужен API-ключ провайдера модели или запущенная локальная модель.</div>
     </section>
 
     <section id="сравнение">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Сравнение</div>
         <h2>AMT Chat vs аналоги</h2>
         <p>По состоянию на ноябрь 2026. Проверьте актуальность перед цитированием.</p>
       </div>
       <div class="table-wrap">
       <table class="cmp">
-        <thead><tr><th></th><th>AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
+        <thead><tr><th></th><th class="hl">AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
         <tbody>
           <tr><th>Открытый код</th><td class="y">MIT (ядро)</td><td class="y">Да</td><td class="n">Нет</td><td class="y">Да</td></tr>
           <tr><th>Без аккаунта/облака</th><td class="y">Да</td><td class="y">Да</td><td class="y">Да</td><td class="p">self-hosted</td></tr>
@@ -215,21 +226,21 @@
     </section>
 
     <section id="архитектура">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Архитектура</div>
         <h2>Три процесса, один локальный порт</h2>
         <p>Renderer не ходит в интернет напрямую к API провайдера — только к своему локальному бэкенду. Бэкенд — единственная точка, которая знает API-ключ.</p>
       </div>
       <div class="arch">
-        <img src="/assets/architecture.svg" alt="Схема: Electron main process, FastAPI sidecar на 127.0.0.1:8000, vanilla-JS renderer, MCP-процессы и провайдер модели">
+        <div class="bezel rv"><img src="assets/architecture.svg" alt="Схема: Electron main process, FastAPI sidecar на 127.0.0.1:8000, vanilla-JS renderer, MCP-процессы и провайдер модели"></div>
       </div>
     </section>
 
     <section id="расширяемость">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Расширяемость</div>
         <h2>Без перекомпиляции</h2>
-        <p>Создайте папку <code style="font-family:var(--mono);color:var(--text)">extensions/имя/</code> с <code style="font-family:var(--mono);color:var(--text)">manifest.json</code> и опционально <code style="font-family:var(--mono);color:var(--text)">backend.py</code> / <code style="font-family:var(--mono);color:var(--text)">index.js</code> — и перезапустите приложение.</p>
+        <p>Создайте папку <code class="inline">extensions/имя/</code> с <code class="inline">manifest.json</code> и опционально <code class="inline">backend.py</code> / <code class="inline">index.js</code> — и перезапустите приложение.</p>
       </div>
       <pre><code><span class="k">extensions/my-ext/manifest.json</span>
 {
@@ -241,13 +252,14 @@
 }
 
 <span class="k"># backend.py</span>
+<span class="c"># расширение регистрирует свои инструменты без перекомпиляции</span>
 def init(ctx):
     ctx.api.register("/my-tool", my_handler)</code></pre>
       <p class="footnote">Подробности: <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">docs/EXTENSIONS.md</a>.</p>
     </section>
 
     <section id="безопасность">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Безопасность</div>
         <h2>Что может ИИ, а что нет</h2>
         <p>ИИ не выполняет ничего без вашего разрешения. Полная модель — в <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">docs/SECURITY.md</a>.</p>
@@ -268,32 +280,33 @@ def init(ctx):
     </section>
 
     <section id="roadmap">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">Roadmap</div>
         <h2>Что дальше</h2>
       </div>
       <div class="roadmap">
-        <div class="rm"><div class="lbl">Сейчас</div><ul><li>Голос, медиа, MCP, оркестратор</li><li>30 тем + редактор</li><li>Автообновление (latest.yml)</li></ul></div>
-        <div class="rm"><div class="lbl">Дальше</div><ul><li>Режим demo без ключа</li><li>Linux/macOS dev-режим</li><li>Пакетные менеджеры (winget/scoop)</li></ul></div>
-        <div class="rm"><div class="lbl">Идеи</div><ul><li>Платные/проприетарные модули (open core)</li><li>Кастомный домен + аналитика без cookie</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Сейчас</div><ul><li>Голос, медиа, MCP, оркестратор</li><li>30 тем + редактор</li><li>Автообновление (latest.yml)</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Дальше</div><ul><li>Режим demo без ключа</li><li>Linux/macOS dev-режим</li><li>Пакетные менеджеры (winget/scoop)</li></ul></div>
+        <div class="rm bezel rv"><div class="lbl">Идеи</div><ul><li>Платные/проприетарные модули (open core)</li><li>Кастомный домен + аналитика без cookie</li></ul></div>
       </div>
     </section>
 
     <section id="faq">
-      <div class="section-title">
+      <div class="section-title rv">
         <div class="eyebrow">FAQ</div>
         <h2>Частые вопросы</h2>
       </div>
       <div class="faq">
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Нужен ли API-ключ? <span class="pm">+</span></button><div class="faq-a">Да, нужен ключ провайдера модели (OpenAI-совместимый) либо запущенная локальная модель (Ollama, LM Studio, llama.cpp). Ключ хранится и шифруется локально.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Куда уходят мои данные? <span class="pm">+</span></button><div class="faq-a">Всё остаётся на вашей машине: бэкенд слушает 127.0.0.1:8000. В провайдера модели уходит только контекст запроса — это честно и нельзя скрыть.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Есть ли Linux/macOS? <span class="pm">+</span></button><div class="faq-a">Готовый инсталлятор — только Windows. Dev-режим может работать и на других ОС, но официально не поддерживается.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Это платно? <span class="pm">+</span></button><div class="faq-a">Ядро — open core (MIT). Платные/проприетарные модули (если появятся) — all rights reserved; список уточняется. Ваши данные и расширения остаются вашими.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Почему SmartScreen предупреждает? <span class="pm">+</span></button><div class="faq-a">Экземпляр не подписан платным кодинг-сертификатом: «Подробнее» → «Выполнить в любом случае». Есть portable-копия. SHA256 прилагаются.</div></div>
-        <div class="faq-item"><button class="faq-q" aria-expanded="false">Поддерживается ли MCP? <span class="pm">+</span></button><div class="faq-a">Да: 4 встроенных пресета (RAG, media, writer, coding) и внешние STDIO/HTTP MCP-серверы. Инструменты MCP по умолчанию требуют подтверждения.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Нужен ли API-ключ? <span class="pm"></span></button><div class="faq-a">Да, нужен ключ провайдера модели (OpenAI-совместимый) либо запущенная локальная модель (Ollama, LM Studio, llama.cpp). Ключ хранится и шифруется локально.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Куда уходят мои данные? <span class="pm"></span></button><div class="faq-a">Всё остаётся на вашей машине: бэкенд слушает 127.0.0.1:8000. В провайдера модели уходит только контекст запроса.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Есть ли Linux/macOS? <span class="pm"></span></button><div class="faq-a">Готовый инсталлятор — только Windows. Dev-режим может работать и на других ОС, но официально не поддерживается.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Это платно? <span class="pm"></span></button><div class="faq-a">Ядро — open core (MIT). Платные/проприетарные модули (если появятся) — all rights reserved; список уточняется. Ваши данные и расширения остаются вашими.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Почему SmartScreen предупреждает? <span class="pm"></span></button><div class="faq-a">Экземпляр не подписан платным кодинг-сертификатом: «Подробнее» → «Выполнить в любом случае». Есть portable-копия. SHA256 прилагаются.</div></div>
+        <div class="faq-item bezel rv"><button class="faq-q" aria-expanded="false">Поддерживается ли MCP? <span class="pm"></span></button><div class="faq-a">Да: 4 встроенных пресета (RAG, media, writer, coding) и внешние STDIO/HTTP MCP-серверы. Инструменты MCP по умолчанию требуют подтверждения.</div></div>
       </div>
     </section>
   </div>
+  </main>
 
   <footer>
     <div class="container">
@@ -320,6 +333,6 @@ def init(ctx):
     </div>
   </footer>
 
-  <script src="/js/site.js"></script>
+  <script src="js/site.js"></script>
 </body>
 </html>

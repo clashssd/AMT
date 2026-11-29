@@ -1860,9 +1860,13 @@ function renderPersistedMedia(el, msg) {
         const mwrap = document.createElement('div');
         mwrap.className = 'tool-result-media';
         if (kind === 'image' && dataStr) {
-            mwrap.innerHTML = `<img src="${dataStr}" alt="сгенерировано" style="max-width:100%;border-radius:8px">`;
+            const isRemoteOrDataURI = dataStr.startsWith('http://') || dataStr.startsWith('https://') || dataStr.startsWith('data:');
+            const src = isRemoteOrDataURI ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+            mwrap.innerHTML = `<img src="${src}" alt="сгенерировано" style="max-width:100%;border-radius:8px">`;
         } else if (kind === 'audio' && dataStr) {
-            mwrap.innerHTML = `<audio controls src="${dataStr}" style="max-width:100%"></audio>`;
+            const isRemote = dataStr.startsWith('http://') || dataStr.startsWith('https://');
+            const src = isRemote ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+            mwrap.innerHTML = `<audio controls src="${src}" style="max-width:100%"></audio>`;
         } else if (kind === 'video' && dataStr) {
             mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
         } else if (kind === 'file' && dataStr) {
@@ -2484,23 +2488,29 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                             const mwrap = document.createElement('div');
                             mwrap.className = 'tool-result-media';
                             if (kind === 'image' && dataStr) {
+                                // Картинка: dataStr = URL (http) ИЛИ имя файла (сохранено в FILES_DIR).
+                                // Имя файла = нет "://" и не начинается с "data:".
+                                const isRemoteOrDataURI = dataStr.startsWith('http://') || dataStr.startsWith('https://') || dataStr.startsWith('data:');
+                                const src = isRemoteOrDataURI ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
                                 // Картинка рендерится обычным <img>. Если URL не загрузится
                                 // (i2i-URL временно недоступен / signed expired) — listener ниже
                                 // заменит её на кликабельную fallback-ссылку, а НЕ молча скроет.
-                                mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px">`;
+                                mwrap.innerHTML = `<img src="${src}" alt="tool result" style="max-width:100%;border-radius:8px">`;
                                 const imgEl = mwrap.querySelector('img');
                                 if (imgEl) {
                                     imgEl.addEventListener('error', function() {
                                         this.replaceWith(Object.assign(document.createElement('a'), {
                                             className: 'tool-result-media-retry',
-                                            href: dataStr,
+                                            href: src,
                                             target: '_blank',
                                             textContent: '🖼️ Открыть картинку (ссылка)'
                                         }));
                                     }, { once: true });
                                 }
                             } else if (kind === 'audio' && dataStr) {
-                                mwrap.innerHTML = `<audio controls src="${dataStr}" style="max-width:100%"></audio>`;
+                                const isRemote = dataStr.startsWith('http://') || dataStr.startsWith('https:');
+                                const src = isRemote ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+                                mwrap.innerHTML = `<audio controls src="${src}" style="max-width:100%"></audio>`;
                             } else if (kind === 'video' && dataStr) {
                                 mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
                             } else if (kind === 'file' && dataStr) {

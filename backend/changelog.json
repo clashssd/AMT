@@ -1,8 +1,19 @@
 {
-  "version": "1.1.38",
+  "version": "1.1.39",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.39",
+      "date": "2026-11-29",
+      "title": "Медиа-файлы сохраняются на диск (не 2МБ data-URI по WS) + system prompt принуждает LLM вызывать media tools",
+      "changes": [
+        "Баг (WS-payload 2МБ): generate_image/audio при b64-ответе провайдера делали data-URI на 2-4МБ и шили его в JSON WS-сообщения. Электрон/браузер мог уронить фрейм. Теперь b64 сохраняется в FILES_DIR (backend/files), WS-сообщение несёт имя файла (~50 байт), фронт строит /api/files/<имя>.",
+        "Баг (LLM не вызывает tools): LLM говорил «готово, вот файл» но НЕ вызывал generate_file/generate_image — потому что не было инструкции. Добавлен блок [МЕДИА-ИНСТРУМЕНТЫ] в system prompt: «ОБЯЗАТЕЛЬНО вызови tool. НЕ говори готово без tool-call».",
+        "Баг (FILES_DIR несовпадение): tool_registry._files_dir() = ../FILES_DIR (заглавные), main.py FILES_DIR = files (строчные). Теперь оба = AMT_FILES_DIR или backend/files.",
+        "Фронтенд: kind=image/audio с именем файла (не URL/data-URI) рендерятся через /api/files/<имя> (стриминг + persist)."
+      ]
+    },
     {
       "version": "1.1.38",
       "date": "2026-11-29",

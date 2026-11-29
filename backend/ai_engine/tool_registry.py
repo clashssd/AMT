@@ -138,7 +138,9 @@ class ToolRegistry:
 # --- Native tool handlers ---
 
 def _files_dir() -> str:
-    return os.environ.get("AMT_FILES_DIR", os.path.join(os.path.dirname(__file__), "..", "FILES_DIR"))
+    """Каталог для медиа-файлов. Совпадает с FILES_DIR в main.py:
+    AMT_FILES_DIR или backend/files (строчные, не заглавные)."""
+    return os.environ.get("AMT_FILES_DIR") or os.path.join(os.path.dirname(__file__), "..", "files")
 
 
 # Активный чат-ключ (api_key/base_url/model, которым модель ШЛЁТ tool-calling).
@@ -333,13 +335,33 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
     # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
     # media.generate_* возвращает {ok, url|b64, mime} или {ok:false, code, error}.
     if result.get("ok"):
-        # data = URL или data-URI (b64)
-        _data = result.get("url") or ""
-        if not _data and result.get("b64"):
-            _mime = result.get("mime") or "image/png"
-            _data = f"data:{_mime};base64,{result['b64']}"
-        return json.dumps({"type": "media", "kind": "image", "data": _data,
-                           "url": result.get("url", ""), "mime": result.get("mime", "")}, ensure_ascii=False)
+        _url = result.get("url", "")
+        _b64 = result.get("b64", "")
+        _mime = result.get("mime", "image/png")
+        if _url:
+            # Remote URL — отдаём как есть (фронт рендерит <img src=url>).
+            return json.dumps({"type": "media", "kind": "image", "data": _url,
+                               "mime": _mime}, ensure_ascii=False)
+        if _b64:
+            # b64 без URL: сохраняем файл в FILES_DIR, возвращаем ИМЯ файла (не 2МБ data-URI).
+            # WS-payload ~50 байт вместо 2МБ. Фронт строит /api/files/<имя>.
+            import base64 as _b64mod
+            import uuid as _uuid
+            files_dir = _files_dir()
+            os.makedirs(files_dir, exist_ok=True)
+            ext = "png"
+            if _mime == "image/jpeg":
+                ext = "jpg"
+            elif _mime == "image/webp":
+                ext = "webp"
+            stored = f"{_uuid.uuid4().hex[:12]}_gen_image.{ext}"
+            with open(os.path.join(files_dir, stored), "wb") as f:
+                f.write(_b64mod.b64decode(_b64))
+            return json.dumps({"type": "media", "kind": "image", "data": stored,
+                               "mime": _mime}, ensure_ascii=False)
+        # Ни URL, ни b64 — ошибка
+        return json.dumps({"type": "error", "error": "нет данных картинки",
+                           "code": "no_image_data"}, ensure_ascii=False)
     else:
         return json.dumps({"type": "error", "error": result.get("error", "unknown"),
                            "code": result.get("code", "")}, ensure_ascii=False)
@@ -430,9 +452,29 @@ async def _handle_generate_audio(text: str = "", voice_id: str = "", model: str 
         _mime = result.get("mime", "audio/mpeg")
         _b64 = result.get("b64", "")
         _url = result.get("url", "")
-        _data = _url or (f"data:{_mime};base64,{_b64}" if _b64 else "")
-        return json.dumps({"type": "media", "kind": "audio", "data": _data,
-                           "url": _url, "mime": _mime}, ensure_ascii=False)
+        if _url:
+            return json.dumps({"type": "media", "kind": "audio", "data": _url,
+                               "mime": _mime}, ensure_ascii=False)
+        if _b64:
+            # Сохраняем в FILES_DIR, возвращаем имя файла (не 2МБ data-URI).
+            import base64 as _b64mod
+            import uuid as _uuid
+            files_dir = _files_dir()
+            os.makedirs(files_dir, exist_ok=True)
+            ext = "mp3"
+            if "wav" in _mime:
+                ext = "wav"
+            elif "ogg" in _mime:
+                ext = "ogg"
+            elif "flac" in _mime:
+                ext = "flac"
+            stored = f"{_uuid.uuid4().hex[:12]}_gen_audio.{ext}"
+            with open(os.path.join(files_dir, stored), "wb") as f:
+                f.write(_b64mod.b64decode(_b64))
+            return json.dumps({"type": "media", "kind": "audio", "data": stored,
+                               "mime": _mime}, ensure_ascii=False)
+        return json.dumps({"type": "error", "error": "нет данных аудио",
+                           "code": "no_audio_data"}, ensure_ascii=False)
     else:
         return json.dumps({"type": "error", "error": result.get("error", "unknown"),
                            "code": result.get("code", "")}, ensure_ascii=False)

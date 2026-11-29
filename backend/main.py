@@ -1156,6 +1156,24 @@ async def call_ai_api(user_message: str, history: list[Message], settings: Setti
     else:
         system_prompt = (system_prompt + ("\n\n" + agent_block if agent_block else "") + ("\n\n" + core_block if core_block else "")).strip()
 
+    # МЕДИА-ИНСТРУМЕНТЫ: если пользователь просит сгенерировать картинку/видео/аудио/файл —
+    # ОБЯЗАТЕЛЬНО вызови соответствующий tool. НЕ говори «готово» без tool-call.
+    # Если пользователь прикрепил картинку и просит её изменить — используй ref_image_b64
+    # (бэкенд подставит б64 автоматически из attachments).
+    _media_tools_block = (
+        "\n\n[МЕДИА-ИНСТРУМЕНТЫ]\n"
+        "Когда пользователь просит создать/сгенерировать картинку, видео, аудио или файл — "
+        "ОБЯЗАТЕЛЬНО вызови соответствующий инструмент:\n"
+        "  generate_image — картинка (text2img или i2i через ref_image_b64)\n"
+        "  generate_video — видео\n"
+        "  generate_audio — аудио (TTS)\n"
+        "  generate_file — файл (xlsx, pdf, txt, html, etc.)\n"
+        "НЕ говори «готово» или «вот файл», НЕ ВЫЗВАВ tool. Если пользователь прикрепил "
+        "картинку и просит её изменить — используй generate_image с ref_image_b64 (бэкенд "
+        "автоматически подставит б64 из вложений).\n"
+    )
+    system_prompt += _media_tools_block
+
     # ВЗАИМОДЕЙСТВИЕ С СИСТЕМОЙ: тумблер в чате (sysinteraction=True)
     # АВТОМАТИЧЕСКИ включает глобальный гейт + open_url в ToolSandbox.
     # Это значит: если пользователь кликнул «Взаимодействие с системой» в чате,

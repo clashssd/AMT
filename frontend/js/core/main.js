@@ -2964,7 +2964,7 @@ function showTaskEvent(idx) {
 
     // --- Agent/Key info ---
     const agentCount = (t.calls && t.calls.length) || ((t.agent_name || t.agent) ? 1 : 0);
-    const keyInfo = t.key ? `<div class="td-info-row"><span class="td-info-label">Ключ</span><span class="td-info-value">${escapeHtml(t.key)}</span></div>` : '';
+    const keyInfo = t.key && t.key !== 'None' && t.key !== 'none' ? `<div class="td-info-row"><span class="td-info-label">Ключ</span><span class="td-info-value">${escapeHtml(t.key)}</span></div>` : '';
     const agentInfo = agentCount
         ? `<div class="td-info-row"><span class="td-info-label">Агентов</span><span class="td-info-value">${agentCount}</span></div>`
         : '';

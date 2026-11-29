@@ -234,6 +234,22 @@
     flex-shrink: 0;
 }
 
+/* --- Fill scope buttons row --- */
+.pxd-actions-fill {
+    margin-bottom: 12px;
+}
+.pxd-actions-fill .pxd-btn-fill {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+.pxd-btn-fill-all {
+    background: rgba(167,139,250,0.08);
+    border-color: rgba(167,139,250,0.3);
+    color: var(--accent, #a78bfa);
+}
+
 /* --- Result area --- */
 .pxd-result { }
 .pxd-result:empty {

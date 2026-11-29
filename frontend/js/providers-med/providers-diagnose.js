@@ -16,7 +16,11 @@
     'use strict';
 
     const btn = document.getElementById('diagnoseProviderBtn');
-    const autoBtn = document.getElementById('diagnoseAutoFillBtn');
+    const fillRow = document.getElementById('diagnoseAutoFillRow');
+    const fillCoding = document.getElementById('fillCodingBtn');
+    const fillChat = document.getElementById('fillChatBtn');
+    const fillMedia = document.getElementById('fillMediaBtn');
+    const fillAll = document.getElementById('fillAllBtn');
     const result = document.getElementById('diagnoseResult');
     const overrideUrl = document.getElementById('pxdOverrideUrl');
     const overrideKey = document.getElementById('pxdOverrideKey');
@@ -65,7 +69,7 @@
     // === Core diagnose: call backend with given base_url + api_key ===
     async function runDiagnose(baseUrl, apiKey, source) {
         btn.disabled = true;
-        if (autoBtn) autoBtn.style.display = 'none';
+        if (fillRow) fillRow.style.display = 'none';
         lastDiagnosis = null;
 
         if (!baseUrl || !apiKey) {
@@ -193,13 +197,14 @@
 
         result.innerHTML = html;
 
-        if (autoBtn && data.ok) {
-            autoBtn.style.display = '';
+        if (fillRow && data.ok) {
+            fillRow.style.display = '';
         }
     }
 
-    // === Auto-fill ===
-    function autoFill() {
+    // === Auto-fill with scope options ===
+    // scope: 'coding' | 'chat' | 'media' | 'all'
+    function autoFill(scope) {
         if (!lastDiagnosis || !lastDiagnosis.recommended) return;
         const r = lastDiagnosis.recommended;
         const conn = lastDiagnosis.connection || {};
@@ -217,20 +222,40 @@
             return;
         }
 
-        const fills = [
-            ['baseUrl', r.base_url],
-            ['model', r.chat_model],
-            ['imageKey', formKey],
-            ['imageBaseUrl', r.image_base_url || ''],
-            ['imageModel', r.image_model || ''],
-            ['videoKey', formKey],
-            ['videoBaseUrl', r.video_base_url || ''],
-            ['videoModel', r.video_model || ''],
-            ['audioKey', formKey],
-            ['audioBaseUrl', r.audio_base_url || ''],
-            ['audioModel', r.audio_model || ''],
-            ['audioVoiceId', r.audio_voice || ''],
-        ];
+        // Build fill list based on scope
+        let fills = [];
+        const include = (s, id, val) => {
+            if (val === undefined || val === null || val === '') return;
+            if (s === 'chat') fills.push([id, val]);
+            else if (s === 'media') { if (scope === 'media' || scope === 'all') fills.push([id, val]); }
+            else if (s === 'coding') { if (scope === 'coding' || scope === 'all') fills.push([id, val]); }
+            else { if (scope === 'all' || scope === s) fills.push([id, val]); }
+        };
+
+        // Chat/base fields (always included for 'chat' or 'all')
+        if (scope === 'chat' || scope === 'all') {
+            if (r.base_url) fills.push(['baseUrl', r.base_url]);
+            if (r.chat_model) fills.push(['model', r.chat_model]);
+        }
+        // Media fields
+        if (scope === 'media' || scope === 'all') {
+            if (formKey) fills.push(['imageKey', formKey]);
+            if (r.image_base_url) fills.push(['imageBaseUrl', r.image_base_url]);
+            if (r.image_model) fills.push(['imageModel', r.image_model]);
+            if (formKey) fills.push(['videoKey', formKey]);
+            if (r.video_base_url) fills.push(['videoBaseUrl', r.video_base_url]);
+            if (r.video_model) fills.push(['videoModel', r.video_model]);
+            if (formKey) fills.push(['audioKey', formKey]);
+            if (r.audio_base_url) fills.push(['audioBaseUrl', r.audio_base_url]);
+            if (r.audio_model) fills.push(['audioModel', r.audio_model]);
+            if (r.audio_voice) fills.push(['audioVoiceId', r.audio_voice]);
+        }
+        // Coding fields
+        if (scope === 'coding' || scope === 'all') {
+            if (r.base_url) fills.push(['codingBaseUrl', r.base_url]);
+            if (formKey) fills.push(['codingKey', formKey]);
+            if (r.chat_model) fills.push(['codingModel', r.chat_model]);
+        }
 
         fills.forEach(([id, val]) => {
             const el = document.getElementById(id);
@@ -243,10 +268,11 @@
             saveSettings();
         }
 
+        const scopeLabel = { coding: 'кодинг', chat: 'модель для чаттинга', media: 'медиа', all: 'всё' };
         result.innerHTML = `
             <div class="pxd-flash">
                 ${iconCheck()}
-                Настройки заполнены и сохранены
+                Заполнено: ${scopeLabel[scope] || scope}
             </div>`;
     }
 
@@ -256,7 +282,10 @@
 
     // === Event listeners ===
     btn.addEventListener('click', handlePrimaryDiagnose);
-    if (autoBtn) autoBtn.addEventListener('click', autoFill);
+    if (fillCoding) fillCoding.addEventListener('click', () => autoFill('coding'));
+    if (fillChat) fillChat.addEventListener('click', () => autoFill('chat'));
+    if (fillMedia) fillMedia.addEventListener('click', () => autoFill('media'));
+    if (fillAll) fillAll.addEventListener('click', () => autoFill('all'));
     if (overrideCheckBtn) overrideCheckBtn.addEventListener('click', handleOverrideCheck);
 
     // Expose for testing

@@ -698,6 +698,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         flashStatus(res.ok ? `Записано: ${res.path}` : (res.error || 'ошибка'));
     });
     if (document.getElementById('toolsRefreshLog')) document.getElementById('toolsRefreshLog').addEventListener('click', refreshToolsLog);
+    if (document.getElementById('toolsClearLog')) document.getElementById('toolsClearLog').addEventListener('click', async () => {
+        if (!window.amtConfirm || !await window.amtConfirm('Очистить журнал инструментов? Все записи будут удалены.')) return;
+        try {
+            const r = await fetch(`${API_BASE}/api/tools/log/clear`, { method: 'POST' });
+            const d = await r.json();
+            if (d.ok) { refreshToolsLog(); flashStatus(`Очищено записей: ${d.cleared}`); }
+        } catch (e) { flashStatus('Ошибка очистки: ' + e.message); }
+    });
 
     // Проекты: выбрать/снять рабочую папку для ИИ-инструментов
     const projSelectBtn = document.getElementById('projSelectBtn');

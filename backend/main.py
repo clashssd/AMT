@@ -5326,7 +5326,7 @@ def build_dashboard(lines: list) -> dict:
             kv = _parse_kv(detail)
             if kv.get("msg_preview"):
                 cur["prompt"] = kv["msg_preview"]
-            if kv.get("key_id"):
+            if kv.get("key_id") and kv.get("key_id") not in ("None", "none", ""):
                 cur["key"] = kv["key_id"]
         if is_agent:
             kv = _parse_kv(detail)
@@ -6467,6 +6467,11 @@ async def execute_tool(req: ToolExecuteIn):
 @app.get("/api/tools/log")
 async def tools_log(limit: int = 100):
     return {"log": tools_sandbox.recent_log(limit)}
+
+@app.post("/api/tools/log/clear")
+async def tools_log_clear():
+    n = tools_sandbox.clear_log()
+    return {"ok": True, "cleared": n}
 
 
 # ===== MCP SERVER MANAGEMENT =====

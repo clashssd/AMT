@@ -120,6 +120,22 @@ class ToolSandbox:
                 pass
         return out[-limit:]
 
+    def clear_log(self) -> int:
+        """Truncate the tool journal. Returns number of entries cleared."""
+        n = 0
+        if os.path.exists(self.log_path):
+            try:
+                with open(self.log_path, "r", encoding="utf-8") as f:
+                    n = sum(1 for line in f if line.strip())
+            except Exception:
+                pass
+            try:
+                with open(self.log_path, "w"):
+                    pass
+            except Exception:
+                pass
+        return n
+
     # ---- path safety ----
     def _resolve_safe(self, path: str) -> str:
         """Разрешает путь и проверяет, что он внутри одного из allowed_dirs."""

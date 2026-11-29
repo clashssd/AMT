@@ -667,10 +667,13 @@
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                                             Диагностировать
                                         </button>
-                                        <button class="pxd-btn-fill" id="diagnoseAutoFillBtn" type="button" style="display:none">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                                            Заполнить автоматически
-                                        </button>
+                                    </div>
+                                    <!-- Fill scope buttons (visible after diagnose) -->
+                                    <div class="pxd-actions pxd-actions-fill" id="diagnoseAutoFillRow" style="display:none">
+                                        <button class="pxd-btn-fill" id="fillCodingBtn" type="button" title="Заполнить coding-поля">Коддинг</button>
+                                        <button class="pxd-btn-fill" id="fillChatBtn" type="button" title="Заполнить модель для чаттинга">Чат</button>
+                                        <button class="pxd-btn-fill" id="fillMediaBtn" type="button" title="Заполнить медиа-поля">Медиа</button>
+                                        <button class="pxd-btn-fill pxd-btn-fill-all" id="fillAllBtn" type="button" title="Заполнить всё">Всё</button>
                                     </div>
 
                                     <!-- Override: check a different key/URL -->
@@ -965,7 +968,10 @@
                             <h3><span class="block-icon"><svg class="ic" viewBox="0 0 24 24" width="17" height="17"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10h6M9 14h6M9 18h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span> Журнал инструментов</h3>
                             <p class="block-desc">Последние действия инструментов.</p>
                             <div id="toolsLogList" class="storage-items"></div>
-                            <button class="test-btn" id="toolsRefreshLog">↻ Обновить</button>
+                            <div class="btn-row">
+                                <button class="test-btn" id="toolsRefreshLog">↻ Обновить</button>
+                                <button class="test-btn danger" id="toolsClearLog">🗑 Очистить</button>
+                            </div>
                         </div>
                     </div><!-- /settings-page tools -->
 

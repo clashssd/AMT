@@ -2252,6 +2252,46 @@ async def call_ai_api(user_message: str, history: list[Message], settings: Setti
                 # [[SYS:task_spec|...]] и [[SYS:plan|...]]
                 text = await resolve_sys_tokens(text, sys_gate)
 
+                # POST-RESPONSE FALLBACK: если пользователь прикрепил картинку, но LLM
+                # не вызвала tool (generate_image) и не выдала [[GEN]]-токен — вставляем
+                # [[GEN:image|...]] автоматически. Фронтенд processGenTokens подхватит токен
+                # и сгенерит картинку с ref_image_b64 из _lastChatAttachments (вложение пользователя).
+                # Без этого слабые модели просто пишут «Готово» и не генерят ничего.
+                _has_image_tool_call = any(
+                    ev.get("tool", "").startswith("generate_")
+                    for ev in tool_events if ev.get("type") == "tool_call_start"
+                )
+                _text_has_gen_token = "[[GEN:" in text or "[GEN:" in text
+                _user_has_image_att = False
+                for _a in (attachments or []):
+                    if isinstance(_a, dict) and (_a.get("mime_type") or "").startswith("image/"):
+                        _user_has_image_att = True
+                        break
+                    if isinstance(_a, str):
+                        _a_lower = _a.lower()
+                        if any(_a_lower.endswith(ext) for ext in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")):
+                            _user_has_image_att = True
+                            break
+                if not _has_image_tool_call and not _text_has_gen_token and _user_has_image_att:
+                    import re as _re_gen
+                    # Паттерны: LLM «сказала», что изменила/сгенерировала картинку
+                    _img_words_re = _re_gen.compile(
+                        r"(заменил|сменил|изменил|сгенерировал|сделал|готово|готов|"
+                        r"replaced|changed|generated|done|complete|here\s*(is|are))",
+                        _re_gen.IGNORECASE
+                    )
+                    if _img_words_re.search(text):
+                        # Извлекаем промпт: первое user-сообщение (text before the
+                        # embedded image data) — это то, что пользователь написал.
+                        _gen_prompt = (user_message or "").split("\n\n")[0].strip()[:200]
+                        if not _gen_prompt:
+                            _gen_prompt = "изменить прикреплённое изображение"
+                        text += "\n\n" + f"[[GEN:image|1:1|{_gen_prompt}]]"
+                        log_chat_event("GEN_FALLBACK_INJECTED", {
+                            "reason": "user attached image, LLM didn't call generate_image tool",
+                            "prompt": _gen_prompt[:100],
+                        })
+
                 return {"text": text, "usage": usage, "tool_events": tool_events}
         except httpx.ConnectError as e:
             last_err = e

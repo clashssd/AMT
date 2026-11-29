@@ -1883,7 +1883,21 @@ function renderPersistedMedia(el, msg) {
         if (kind === 'image' && dataStr) {
             const isRemoteOrDataURI = dataStr.startsWith('http://') || dataStr.startsWith('https://') || dataStr.startsWith('data:');
             const src = isRemoteOrDataURI ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
-            mwrap.innerHTML = `<img src="${src}" alt="сгенерировано" style="max-width:100%;border-radius:8px">`;
+            const imgEl = document.createElement('img');
+            imgEl.src = src;
+            imgEl.alt = 'сгенерировано';
+            imgEl.style.cssText = 'max-width:100%;border-radius:8px;cursor:pointer';
+            imgEl.addEventListener('click', () => {
+                if (window.openMediaOverlay) window.openMediaOverlay('image', src);
+            });
+            imgEl.addEventListener('error', () => {
+                const errEl = document.createElement('div');
+                errEl.style.cssText = 'font-size:12px;color:var(--err,#d0536a);padding:4px 0';
+                errEl.textContent = '⚠ Изображение не удалось загрузить';
+                mwrap.replaceWith(errEl);
+            });
+            mwrap.appendChild(imgEl);
+            if (typeof addMediaOpenBtn === 'function') addMediaOpenBtn(mwrap, src);
         } else if (kind === 'audio' && dataStr) {
             const isRemote = dataStr.startsWith('http://') || dataStr.startsWith('https://');
             const src = isRemote ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
@@ -2513,20 +2527,35 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                                 // Имя файла = нет "://" и не начинается с "data:".
                                 const isRemoteOrDataURI = dataStr.startsWith('http://') || dataStr.startsWith('https://') || dataStr.startsWith('data:');
                                 const src = isRemoteOrDataURI ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
-                                // Картинка рендерится обычным <img>. Если URL не загрузится
-                                // (i2i-URL временно недоступен / signed expired) — listener ниже
-                                // заменит её на кликабельную fallback-ссылку, а НЕ молча скроет.
-                                mwrap.innerHTML = `<img src="${src}" alt="tool result" style="max-width:100%;border-radius:8px">`;
-                                const imgEl = mwrap.querySelector('img');
-                                if (imgEl) {
-                                    imgEl.addEventListener('error', function() {
-                                        this.replaceWith(Object.assign(document.createElement('a'), {
-                                            className: 'tool-result-media-retry',
-                                            href: src,
-                                            target: '_blank',
-                                            textContent: '🖼️ Открыть картинку (ссылка)'
-                                        }));
-                                    }, { once: true });
+                                // Картинка рендерится <img> с курсором pointer и кликом → openMediaOverlay.
+                                // Если URL не загрузится — listener ниже заменит её на fallback-ссылку.
+                                const imgEl = document.createElement('img');
+                                imgEl.src = src;
+                                imgEl.alt = 'Сгенерировано';
+                                imgEl.style.cssText = 'max-width:100%;border-radius:8px;cursor:pointer';
+                                imgEl.addEventListener('click', () => {
+                                    if (window.openMediaOverlay) window.openMediaOverlay('image', imgEl.src);
+                                });
+                                imgEl.addEventListener('error', function() {
+                                    this.remove();
+                                    const a = document.createElement('a');
+                                    a.className = 'tool-result-media-retry';
+                                    a.href = src;
+                                    a.target = '_blank';
+                                    a.textContent = '🖼️ Открыть картинку (ссылка)';
+                                    mwrap.appendChild(a);
+                                }, { once: true });
+                                mwrap.appendChild(imgEl);
+                                addMediaOpenBtn(mwrap, '🔍 Открыть', () => {
+                                    if (window.openMediaOverlay && src) window.openMediaOverlay('image', src);
+                                });
+                                // Note from backend (e.g. "i2i not supported — generated from text prompt")
+                                if (media.note) {
+                                    const noteEl = document.createElement('div');
+                                    noteEl.className = 'tool-result-media-note';
+                                    noteEl.style.cssText = 'font-size:11px;color:var(--warn,#c9a227);padding:4px 0 0;line-height:1.4';
+                                    noteEl.textContent = '⚠ ' + media.note;
+                                    mwrap.appendChild(noteEl);
                                 }
                             } else if (kind === 'audio' && dataStr) {
                                 const isRemote = dataStr.startsWith('http://') || dataStr.startsWith('https:');

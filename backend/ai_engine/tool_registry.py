@@ -351,11 +351,12 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
         _url = result.get("url", "")
         _b64 = result.get("b64", "")
         _mime = result.get("mime", "image/png")
+        _note = result.get("note", "")  # e.g. i2i not supported, fell back to text2img
+        _base = {"type": "media", "kind": "image"}
         if _url:
             # Remote URL — отдаём как есть (фронт рендерит <img src=url>).
-            return json.dumps({"type": "media", "kind": "image", "data": _url,
-                               "mime": _mime}, ensure_ascii=False)
-        if _b64:
+            _base.update({"data": _url, "mime": _mime})
+        elif _b64:
             # b64 без URL: сохраняем файл в FILES_DIR, возвращаем ИМЯ файла (не 2МБ data-URI).
             # WS-payload ~50 байт вместо 2МБ. Фронт строит /api/files/<имя>.
             import base64 as _b64mod
@@ -370,11 +371,16 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
             stored = f"{_uuid.uuid4().hex[:12]}_gen_image.{ext}"
             with open(os.path.join(files_dir, stored), "wb") as f:
                 f.write(_b64mod.b64decode(_b64))
-            return json.dumps({"type": "media", "kind": "image", "data": stored,
-                               "mime": _mime}, ensure_ascii=False)
-        # Ни URL, ни b64 — ошибка
-        return json.dumps({"type": "error", "error": "нет данных картинки",
-                           "code": "no_image_data"}, ensure_ascii=False)
+            _base.update({"data": stored, "mime": _mime})
+        else:
+            # Ни URL, ни b64 — ошибка
+            return json.dumps({"type": "error", "error": "нет данных картинки",
+                               "code": "no_image_data"}, ensure_ascii=False)
+        # Surface the note (e.g. "i2i not supported — generated from text prompt")
+        # so the frontend can render a warning under the image card.
+        if _note:
+            _base["note"] = _note
+        return json.dumps(_base, ensure_ascii=False)
     else:
         return json.dumps({"type": "error", "error": result.get("error", "unknown"),
                            "code": result.get("code", "")}, ensure_ascii=False)
@@ -431,14 +437,6 @@ async def _handle_generate_video(prompt: str = "", aspect_ratio: str = "9:16", d
     if result.get("ok"):
         _url = result.get("url", "")
         _task = result.get("task_id", "")
-        if _url:
-            return json.dumps({"type": "media", "kind": "video", "data": _url,
-                               "url": _url, "task_id": _task,
-                               "note": result.get("note", "")}, ensure_ascii=False)
-        return json.dumps({"type": "media", "kind": "video", "data": "",
-                           "task_id": _task, "url": "",
-                           "note": result.get("note", "Видео генерируется (задача создана)")},
-                          ensure_ascii=False)
         if _url:
             return json.dumps({"type": "media", "kind": "video", "data": _url,
                                "url": _url, "task_id": _task,

@@ -9,7 +9,18 @@
 
 ---
 
-## 1.1.41 — текущий (2026-11-29)
+## 1.1.42 — текущий (2026-11-29)
+
+Медиа-фиксы: карточки с кликом-открыть + fallback-инжекция [[GEN]] + note-сигнализация i2i→text2img:
+
+- **Карточка картинки в tool_call_result:** `<img>` без обработчика клика — картинка видна, но открыть в оверлее нельзя, нет кнопки «🔍 Открыть». Теперь: cursor:pointer, click → openMediaOverlay, ошибка загрузки → fallback-ссылка, кнопка «🔍 Открыть».
+- **renderPersistedMedia:** те же кнопки/клик-открыть для картинок, восстановленных из истории (msg._media).
+- **Note i2i→text2img:** когда провайдер не поддерживает image-to-image, backend генерирует из текстового prompt и возвращает `note` в tool result JSON. Фронт рендерит ⚠ warning под картинкой.
+- **Dead code в `_handle_generate_video`:** удалён недостижимый дубли��ующий блок `if _url: return ...` после return.
+- **[[GEN]] auto-injection fallback:** LLM иногда галлюцинирует «Готово» без вызова generate_image tool. Теперь backend автоматически дописывает `[[GEN:image|1:1|<user_prompt>]]` в ответ, если: tool не вызван + [[GEN]] нет + пользователь приложил картинку + ответ содержит image-words. Фронт processGenTokens подхватывает, извлекает ref из attachments, генерирует через /api/media/generate.
+- **Provider-neutral:** все фиксы работают для любого провайдера. Без хардкода моделей/URL.
+
+## 1.1.41 — (2026-11-29)
 
 Медиа-провайдер: provider-neutral фикса (не хардкод под одну модель):
 

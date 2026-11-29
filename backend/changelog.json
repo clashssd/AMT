@@ -1,8 +1,20 @@
 {
-  "version": "1.1.41",
+  "version": "1.1.42",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.42",
+      "date": "2026-11-29",
+      "title": "Медиа-фиксы: карточки с кликом-открыть + [[GEN]] fallback + note i2i→text2img",
+      "changes": [
+        "Баг (карточка без кнопки): tool_call_result и renderPersistedMedia рисовали <img> без click-обработчика — картинка видна, но открыть в оверлее нельзя. Теперь: cursor:pointer, click → openMediaOverlay, error → fallback-ссылка, кнопка «🔍 Открыть».",
+        "Note i2i→text2img: когда провайдер не поддерживает image-to-image, backend генерирует из text prompt и возвращает note в tool result JSON. Фронт рендерит ⚠ warning под картинкой.",
+        "Dead code: удалён недостижимый блок в _handle_generate_video (tool_registry.py).",
+        "[[GEN]] auto-injection: LLM галлюцинирует «Готово» без вызова generate_image tool. Теперь backend дописывает [[GEN:image|1:1|prompt]] в ответ, если tool не вызван + нет [[GEN]] + приложена картинка + image-words в ответе. Фронт подхватывает, генерирует через /api/media/generate с ref из attachments.",
+        "Все фиксы provider-neutral — без хардкода моделей/URL."
+      ]
+    },
     {
       "version": "1.1.41",
       "date": "2026-11-29",

@@ -576,9 +576,13 @@ def check_capability(kind: str, base_url: str = "", api_key: str = "", model: st
     # OpenAI-compatible image endpoint
     try:
         with _client(proxy, timeout=30.0) as c:
+            _cap_body = {"prompt": "test", "n": 1, "size": "256x256"}
+            _eff_m = model or _FB_IMAGE_MODEL
+            if _eff_m:
+                _cap_body["model"] = _eff_m
             r = c.post(f"{base}/images/generations",
                        headers={"Authorization": f"Bearer {key}"},
-                       json={"model": model or _FB_IMAGE_MODEL, "prompt": "test", "n": 1, "size": "256x256"})
+                       json=_cap_body)
             results["image"] = (r.status_code in (200, 201, 202),
                                 "поддерживается" if r.status_code in (200, 201, 202) else f"HTTP {r.status_code}")
     except Exception as e:
@@ -1063,8 +1067,11 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
         # «public http(s) URL or valid image base64» — data:-префикс (data:...)
         # считается невалидным б64 и даёт 400 «extra_body.image is not a valid
         # image base64». Передаём ЧИСТЫЙ base64 (без data:-префикса).
-        jbody = {"model": model or _FB_IMAGE_MODEL, "prompt": prompt, "size": size,
+        jbody = {"prompt": prompt, "size": size,
                  "extra_body": {"image": [ref_b64], "response_format": "url"}}
+        _eff_model = model or _FB_IMAGE_MODEL
+        if _eff_model:
+            jbody["model"] = _eff_model
         if extra:
             jbody.update(extra)
         return _parse_image_resp(client.post(f"{_img_base}/images/generations",
@@ -1075,7 +1082,10 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
         # Provider-neutral: OpenAI /images/edits (multipart). Основной путь для ref —
         # работает у любого OpenAI-совместимого провайдера (не только agnes).
         # Мultipart-тело собираем вручную (без urllib3 — он не в зависимостях).
-        fields = {"model": model or _FB_IMAGE_MODEL, "prompt": prompt, "size": size}
+        fields = {"prompt": prompt, "size": size}
+        _eff_model = model or _FB_IMAGE_MODEL
+        if _eff_model:
+            fields["model"] = _eff_model
         if extra:
             fields.update({k: str(v) for k, v in extra.items()})
         boundary = "----amtmedia" + base64.b32encode(os.urandom(8)).decode().lower()
@@ -1100,7 +1110,10 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
 
     def _try_text2img(client) -> dict:
         # Обычная генерация (без рефа) — OpenAI-совместимый /images/generations.
-        jbody = {"model": model or _FB_IMAGE_MODEL, "prompt": prompt, "n": 1, "size": size}
+        jbody = {"prompt": prompt, "n": 1, "size": size}
+        _eff_model = model or _FB_IMAGE_MODEL
+        if _eff_model:
+            jbody["model"] = _eff_model
         if is_agnes:
             # Agnes: return_base64=true → бинарный ответ в data[0].b64_json
             jbody["return_base64"] = True

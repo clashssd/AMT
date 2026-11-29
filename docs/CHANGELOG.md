@@ -9,7 +9,18 @@
 
 ---
 
-## 1.1.40 — текущий (2026-11-29)
+## 1.1.41 — текущий (2026-11-29)
+
+Медиа-провайдер: provider-neutral фикса (не хардкод под одну модель):
+
+- **Пустой model в POST body:** `media.py` — все 5 вызовов (`_try_text2img`, `_try_agnes_ref`, `_try_edits`, `generate_image_ref`, `check_capability`) отправляли `"model": ""` (пустой) → провайдер 400 "model: Too small". Теперь ключ `model` включается в body **только если** он не пустой — провайдер подставляет свою дефолтную модель.
+- **Size aspect→pixels:** `tool_registry._handle_generate_image` передавал `size="1:1"` (aspect ratio) → Pollinations 400 "size must be auto or WIDTHxHEIGHT". Теперь конвертация: `1:1`→`1024x1024`, `16:9`→`1024x576`, `9:16`→`576x1024`, `4:3`→`1024x768`, `3:4`→`768x1024`. Если уже `WxH` формат — pass-through.
+- **Diagnose list/dict:** `providers_diagnose` делал `data.get("data", [])` → крашился на провайдерах, где `/v1/models` возвращает **bare list** `[...]` (не `{"data":[...]}`). Теперь обрабатывает оба формата + bare-string items.
+- **System-prompt [МЕДИА-ИНСТРУМЕНТЫ] усилен:** 5 правил — (1) не говорить "готово" без tool, (2) i2i → `ref_image_b64` авто-заполняется бэкендом, (3) text2img → ref не нужен, (4) ждать результат tool перед описанием, (5) при ошибке tool — сообщать ошибку, не галлюцинировать.
+- **Debug log:** `TOOL_CALL: <name> args=<...>` — для диагностики почему LLM не вызывает tools.
+- **Provider-neutral:** все фикса работают для любого OpenAI-совместимого провайдера (Pollinations, Agnes, OpenAI, локальные). Без хардкода моделей.
+
+## 1.1.40 — (2026-11-29)
 
 Markdown-картинки с bare filename + i2i через референс:
 

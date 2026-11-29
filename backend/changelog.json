@@ -1,8 +1,21 @@
 {
-  "version": "1.1.40",
+  "version": "1.1.41",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.41",
+      "date": "2026-11-29",
+      "title": "Медиа: пустой model не отправляется провайдеру + size aspect→pixels + diagnose list/dict fix + усиленный system-prompt",
+      "changes": [
+        "Баг (empty model → 400): media.py отправлял \"model\": \"\" в POST body, из-за чего Pollinations отвечал 400 \"Too small\". Теперь ключ model omit'ится, если пустой — провайдер сам выбирает default.",
+        "Баг (size 1:1 → 400): tool_registry передавал aspect-ratio (1:1, 16:9) в size, но Pollinations требует WIDTHxHEIGHT. Теперь aspect-ratio конвертируется в пиксели (1:1 → 1024x1024).",
+        "Баг (diagnose crash): gen.pollinations.ai/models возвращает JSON list, а не {data:[...]}. providers_diagnose крашился на data.get(\"data\"). Теперь обрабатывает оба shape.",
+        "Усилен system-prompt блок [МЕДИА-ИНСТРУМЕНТЫ]: 5 правил — не говорить «готово» без tool, i2i → ref_image_b64 авто, text2img → без ref, ЖДАТЬ tool-result, при ошибке не галлюцинировать.",
+        "Добавлен debug-log TOOL_CALL в tool-loop (main.py:1841) — видно, какой tool LLM вызвал и с какими аргументами.",
+        "Все фиксы provider-neutral — без хардкода под конкретную модель."
+      ]
+    },
     {
       "version": "1.1.40",
       "date": "2026-11-29",

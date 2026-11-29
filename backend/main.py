@@ -1162,15 +1162,20 @@ async def call_ai_api(user_message: str, history: list[Message], settings: Setti
     # (бэкенд подставит б64 автоматически из attachments).
     _media_tools_block = (
         "\n\n[МЕДИА-ИНСТРУМЕНТЫ]\n"
-        "Когда пользователь просит создать/сгенерировать картинку, видео, аудио или файл — "
+        "Когда пользователь просит создать/сгенерировать/изменить картинку, видео, аудио или файл — "
         "ОБЯЗАТЕЛЬНО вызови соответствующий инструмент:\n"
         "  generate_image — картинка (text2img или i2i через ref_image_b64)\n"
         "  generate_video — видео\n"
         "  generate_audio — аудио (TTS)\n"
         "  generate_file — файл (xlsx, pdf, txt, html, etc.)\n"
-        "НЕ говори «готово» или «вот файл», НЕ ВЫЗВАВ tool. Если пользователь прикрепил "
-        "картинку и просит её изменить — используй generate_image с ref_image_b64 (бэкенд "
-        "автоматически подставит б64 из вложений).\n"
+        "\nПРАВИЛА:\n"
+        "1. НЕ говори «готово» или «вот файл/картинка», НЕ ВЫЗВАВ tool. Если tool не вызван — ты НИЧЕГО не сгенерировал.\n"
+        "2. Если пользователь прикрепил картинку и просит её ИЗМЕНИТЬ (i2i) — ОБЯЗАТЕЛЬНО используй generate_image "
+        "с параметром ref_image_b64 (бэкенд автоматически подставит б64 из вложений, тебе не нужно вставлять base64 вручную).\n"
+        "3. Если пользователь просит сгенерировать НОВУЮ картинку (text2img) — вызови generate_image с prompt, "
+        "ref_image_b64 НЕ нужен.\n"
+        "4. После вызова tool — ОЖИДАЙ результат. НЕ описывай результат ДО получения ответа tool.\n"
+        "5. Если tool вернул ошибку — сообщи пользователю о ошибке, НЕ выдумывай результат.\n"
     )
     system_prompt += _media_tools_block
 
@@ -1839,6 +1844,7 @@ async def call_ai_api(user_message: str, history: list[Message], settings: Setti
 
                         for tc in msg["tool_calls"]:
                             tc_name = tc["function"]["name"]
+                            logger.info("TOOL_CALL: %s args=%s", tc_name, str(tc.get("function", {}).get("arguments", ""))[:300])
                             try:
                                 tc_args = json.loads(tc["function"].get("arguments", "{}"))
                             except json.JSONDecodeError:
@@ -5603,8 +5609,13 @@ async def providers_diagnose(payload: ProviderDiagnoseIn):
                     resp = await client.get(ep, headers={"Authorization": f"Bearer {api_key}"})
                     if resp.status_code == 200:
                         data = resp.json()
-                        for m in data.get("data", []):
-                            mid = m.get("id", "")
+                        # Pollinations /models (bare host) returns a bare list; /v1/models returns {"data":[...]}
+                        model_list = data if isinstance(data, list) else data.get("data", [])
+                        for m in model_list:
+                            if isinstance(m, dict):
+                                mid = m.get("id", m.get("name", ""))
+                            else:
+                                mid = str(m)
                             if mid:
                                 models_raw.append(mid)
                         connection = {"status": "connected", "detail": f"/models → {len(models_raw)} моделей"}

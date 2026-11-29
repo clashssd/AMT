@@ -326,12 +326,25 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
                            "error": "Нужен текстовый prompt для генерации картинки."}, ensure_ascii=False)
     from ai_engine import media
     cfg = _media_cfg("image")
+    # Convert aspect ratio ("1:1", "16:9") to WIDTHxHEIGHT (Pollinations needs pixels).
+    _size = size or "1024x1024"
+    if "x" not in _size.lower() and ":" in _size:
+        _pp = _size.split(":", 1)
+        try:
+            _wr = float(_pp[0]) / max(1, float(_pp[1]))
+            if _wr >= 1:
+                _px_w, _px_h = 1024, max(256, min(2048, int(round(1024 / _wr))))
+            else:
+                _px_h, _px_w = 1024, max(256, min(2048, int(round(1024 * _wr))))
+            _size = f"{_px_w}x{_px_h}"
+        except Exception:
+            _size = "1024x1024"
     if ref_image_b64:
         result = media.generate_image_ref(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
-                                          prompt, size or "1024x1024", ref_image_b64, cfg["proxy"])
+                                          prompt, _size, ref_image_b64, cfg["proxy"])
     else:
         result = media.generate_image(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
-                                      prompt, size or "1024x1024", cfg["proxy"])
+                                      prompt, _size, cfg["proxy"])
     # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
     # media.generate_* возвращает {ok, url|b64, mime} или {ok:false, code, error}.
     if result.get("ok"):

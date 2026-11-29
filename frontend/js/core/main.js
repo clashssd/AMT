@@ -1760,7 +1760,7 @@ function markdownToHtml(text) {
     //     Это критично для [[SCREENSHOT:url]] — бэкенд заменяет токен на
     //     ![скриншот](/api/screenshots/<stored>) и фронтенд должен отрендерить
     //     как <img>, а не как текст «![скриншот](...)».
-    s = s.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, '<img src="$2" alt="$1" class="md-img" style="max-width:480px;border-radius:8px;margin:4px 0;">');
+    s = s.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, '<img src="$2" alt="$1" class="md-img" style="max-width:480px;border-radius:8px;margin:4px 0;" onerror="this.remove()">');
     // 10) Auto-link plain URLs (не внутри <pre>/<code>)
     s = s.replace(/(^|[\s])(https?:\/\/[^\s<>"']+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
     // 11) Line breaks — только ВНЕ block-элементов.
@@ -2459,7 +2459,7 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                             const mwrap = document.createElement('div');
                             mwrap.className = 'tool-result-media';
                             if (kind === 'image' && dataStr) {
-                                mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px">`;
+                                mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px" onerror="this.closest('.tool-result-media').innerHTML='<span style=&quot;color:var(--text-dim);font-size:12px&quot;>Картинка не загрузилась</span>'">`;
                             } else if (kind === 'audio' && dataStr) {
                                 mwrap.innerHTML = `<audio controls src="${dataStr}" style="max-width:100%"></audio>`;
                             } else if (kind === 'video' && dataStr) {

@@ -70,31 +70,34 @@
     margin-bottom: 20px;
 }
 
-/* Primary diagnostic button */
+/* Primary diagnostic button — matches app's .test-btn.primary style */
 .pxd-btn-primary {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 22px 10px 18px;
-    border-radius: 999px;
-    background: var(--accent, #a78bfa);
-    color: #0f0f1a;
+    padding: 10px 20px;
+    border-radius: 10px;
+    background:
+        linear-gradient(180deg, rgba(171,165,197,0.45), rgba(139,134,201,0.18) 55%, rgba(20,18,34,0.4));
+    border: 1px solid rgba(171,165,197,0.55);
+    color: #e8e8f4;
     font-size: 13px;
     font-weight: 600;
-    border: none;
     cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.32,0.72,0,1),
-                box-shadow 0.2s cubic-bezier(0.32,0.72,0,1),
-                filter 0.2s cubic-bezier(0.32,0.72,0,1);
-    box-shadow: 0 2px 12px rgba(167,139,250,0.3);
+    transition: transform 0.18s cubic-bezier(0.32,0.72,0,1),
+                box-shadow 0.18s cubic-bezier(0.32,0.72,0,1),
+                filter 0.18s cubic-bezier(0.32,0.72,0,1);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
 }
 .pxd-btn-primary:hover {
-    filter: brightness(1.08);
-    box-shadow: 0 4px 20px rgba(167,139,250,0.4);
+    background:
+        linear-gradient(180deg, rgba(186,180,215,0.55), rgba(139,134,201,0.28) 55%, rgba(20,18,34,0.35));
+    border-color: rgba(200,196,230,0.7);
     transform: translateY(-1px);
+    box-shadow: 0 3px 12px rgba(139,134,201,0.2);
 }
 .pxd-btn-primary:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 .pxd-btn-primary:disabled {
     opacity: 0.45;
@@ -103,14 +106,9 @@
     box-shadow: none;
 }
 .pxd-btn-primary svg {
-    width: 16px; height: 16px;
+    width: 15px; height: 15px;
     flex-shrink: 0;
-}
-.pxd-btn-hint {
-    font-size: 10px;
-    font-weight: 500;
-    opacity: 0.7;
-    margin-left: 2px;
+    color: var(--accent, #a78bfa);
 }
 
 /* Auto-fill button (secondary) */
@@ -118,33 +116,34 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 22px 10px 18px;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--accent, #a78bfa);
+    padding: 10px 20px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    color: var(--text-strong, #e2e8f0);
     font-size: 13px;
-    font-weight: 600;
-    border: 1.5px solid var(--accent, #a78bfa);
+    font-weight: 500;
+    border: 1px solid rgba(255,255,255,0.12);
     cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.32,0.72,0,1),
-                background 0.2s cubic-bezier(0.32,0.72,0,1),
-                box-shadow 0.2s cubic-bezier(0.32,0.72,0,1);
+    transition: transform 0.18s cubic-bezier(0.32,0.72,0,1),
+                background 0.18s cubic-bezier(0.32,0.72,0,1),
+                border-color 0.18s cubic-bezier(0.32,0.72,0,1);
 }
 .pxd-btn-fill:hover {
-    background: rgba(167,139,250,0.08);
-    box-shadow: 0 2px 16px rgba(167,139,250,0.25);
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.18);
     transform: translateY(-1px);
 }
 .pxd-btn-fill:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 .pxd-btn-fill:disabled {
     opacity: 0.35;
     cursor: not-allowed;
 }
 .pxd-btn-fill svg {
-    width: 15px; height: 15px;
+    width: 14px; height: 14px;
     flex-shrink: 0;
+    color: var(--accent, #a78bfa);
 }
 
 /* --- Divider with label --- */

@@ -648,56 +648,42 @@
                                 <div id="modelsList" class="models-list"></div>
                             </div>
 
-                            <!-- Model field moved here from sec-model -->
-                            <div class="form-group" style="margin-top:18px">
-                                <label for="model" data-i18n-en="Model">Модель</label>
-                                <input type="text" id="model" placeholder="например: gpt-4o-mini, qwen2.5…" data-i18n-en-ph="e.g. gpt-4o-mini, qwen2.5…" value="">
-                                <small data-i18n-en="Your provider's model name">имя модели вашего провайдера</small>
-                            </div>
-
                             <!-- Provider diagnosis panel -->
                             <div class="pxd-shell">
                                 <div class="pxd-core">
                                     <div class="pxd-header">
                                         <div class="pxd-title-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                                                <circle cx="11" cy="11" r="7"/>
-                                                <path d="M21 21l-4.35-4.35"/>
-                                                <path d="M11 8v3M11 14h.01"/>
-                                            </svg>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v3M11 14h.01"/></svg>
                                         </div>
-                                        <h3>Диагностика провайдера</h3>
-                                    </div>
-                                    <p class="pxd-desc">Введите Base URL и API Key выше, или впишите свои значения ниже — покажет модели, endpoints и предложит автозаполнение медиа-настроек.</p>
-
-                                    <!-- Override inputs for a different key/URL -->
-                                    <div class="pxd-override">
-                                        <div>
-                                            <label>Base URL (опц.)</label>
-                                            <input type="text" id="pxdOverrideUrl" placeholder="https://api.provider.com/v1">
-                                        </div>
-                                        <div>
-                                            <label>API Key (опц.)</label>
-                                            <input type="password" id="pxdOverrideKey" placeholder="sk-... (пусто = из полей выше)">
-                                        </div>
-                                        <div style="align-self:end">
-                                            <button class="test-btn" id="pxdOverrideCheck" type="button">Проверить</button>
+                                        <div class="pxd-title-text">
+                                            <h3>Диагностика провайдера</h3>
+                                            <p>Покажите модели, endpoints и автозаполнение медиа-настроек. Данные берутся из полей выше.</p>
                                         </div>
                                     </div>
 
-                                    <!-- Action buttons -->
+                                    <!-- Primary action: use form fields above -->
                                     <div class="pxd-actions">
-                                        <button class="pxd-btn-primary" id="diagnoseProviderBtn">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-                                            </svg>
+                                        <button class="pxd-btn-primary" id="diagnoseProviderBtn" type="button">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                                             Диагностикаровать
+                                            <span class="pxd-btn-hint">из полей выше</span>
                                         </button>
-                                        <button class="pxd-btn-fill" id="diagnoseAutoFillBtn" style="display:none">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M12 3v6m0 6v6M3 12h6m6 0h6"/>
-                                            </svg>
+                                        <button class="pxd-btn-fill" id="diagnoseAutoFillBtn" type="button" style="display:none">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                                             Заполнить автоматически
+                                        </button>
+                                    </div>
+
+                                    <!-- Override: check a different key/URL -->
+                                    <div class="pxd-divider">
+                                        <span>или проверьте другой ключ</span>
+                                    </div>
+                                    <div class="pxd-override">
+                                        <input type="text" id="pxdOverrideUrl" placeholder="Base URL — https://api.provider.com/v1">
+                                        <input type="password" id="pxdOverrideKey" placeholder="API Key — sk-...">
+                                        <button class="pxd-btn-outline" id="pxdOverrideCheck" type="button">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                                            Проверить
                                         </button>
                                     </div>
 
@@ -713,6 +699,12 @@
                         <div class="settings-block">
                             <h3 data-i18n-en="Model &amp; parameters">Модель и параметры</h3>
                             <p class="block-desc" data-i18n-en="Model behavior and limits">Поведение модели и лимиты</p>
+
+                            <div class="form-group">
+                                <label for="model" data-i18n-en="Model">Модель</label>
+                                <input type="text" id="model" placeholder="например: gpt-4o-mini, qwen2.5…" data-i18n-en-ph="e.g. gpt-4o-mini, qwen2.5…" value="">
+                                <small data-i18n-en="Your provider's model name">имя модели вашего провайдера</small>
+                            </div>
 
                             <div class="param-grid">
                                 <div class="form-group">

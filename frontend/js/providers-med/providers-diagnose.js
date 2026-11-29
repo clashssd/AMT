@@ -1,20 +1,16 @@
 /**
  * Provider Diagnostics — на странице «Подключение» (sec-connect).
  *
- * Пользователь вводит base_url + api_key (из полей выше или из override)
- * → нажимает «Диагностировать» → показывает:
- *   - статус подключения (SVG-иконка + детальный текст)
- *   - провайдера (SVG + имя + id)
- *   - endpoints (method badge + URL)
- *   - модели (monospace + capability dots)
- *   - recommended values
+ * Две кнопки:
+ *   1. «Диагностировать» (pxd-btn-primary) — берёт Base URL + API Key из полей ВЫШЕ
+ *      (baseUrl, apiKey в sec-connect). Не трогает override.
+ *   2. «Проверить» (pxd-btn-outline) — берёт override-поля (pxdOverrideUrl, pxdOverrideKey).
+ *      Если override пустой → берёт из полей выше. НЕ записывает в форму.
  *
- * Кнопка «Заполнить автоматически» автозаполняет ВСЕ медиа-поля
- * (image/video/audio Key/BaseUrl/Model/Voice) + base_url + chat model.
- * Coding-поля НЕ заполняются.
+ * Результат: статус подключения, провайдер, endpoints, модели, recommended.
+ * Кнопка «Заполнить автоматически» автозаполняет медиа-поля + base_url + model.
  *
- * Provider-neutral: без хардкода. Данные с бэкенд-эндпоинта
- * /api/providers/diagnose (матчит providers.json + ходит в /v1/models).
+ * Provider-neutral: без хардкода имён провайдеров.
  */
 (function () {
     'use strict';
@@ -29,62 +25,63 @@
 
     let lastDiagnosis = null;
 
-    // === SVG icon helpers ===
-    function iconSearch() {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>';
-    }
+    // === SVG icon helpers (Phosphor-Light style, stroke 1.6, currentColor) ===
     function iconCheck() {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M20 6L9 17l-5-5"/></svg>';
     }
     function iconX() {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
-    }
-    function iconBolt() {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M18 6L6 18M6 6l12 12"/></svg>';
     }
     function iconServer() {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>';
     }
 
-    // === Get effective values (override > form fields) ===
-    function getEffectiveInputs() {
-        const formUrl = (document.getElementById('baseUrl')?.value || '').trim();
-        const formKey = (document.getElementById('apiKey')?.value || '').trim();
-        const ovUrl = (overrideUrl?.value || '').trim();
-        const ovKey = (overrideKey?.value || '').trim();
+    // === Read form fields (baseUrl + apiKey from sec-connect) ===
+    function getFormInputs() {
         return {
-            base_url: ovUrl || formUrl,
-            api_key: ovKey || formKey,
+            base_url: (document.getElementById('baseUrl')?.value || '').trim(),
+            api_key: (document.getElementById('apiKey')?.value || '').trim(),
         };
     }
 
-    // === Diagnose ===
-    async function diagnose() {
-        if (!btn) return;
-        btn.disabled = true;
-        autoBtn.style.display = 'none';
-        lastDiagnosis = null;
+    // === Read override inputs (pxdOverrideUrl + pxdOverrideKey) ===
+    // If both empty → fall back to form fields.
+    function getOverrideInputs() {
+        const ovUrl = (overrideUrl?.value || '').trim();
+        const ovKey = (overrideKey?.value || '').trim();
+        if (ovUrl || ovKey) {
+            // Use whatever override has (either or both), fill missing from form
+            const form = getFormInputs();
+            return {
+                base_url: ovUrl || form.base_url,
+                api_key: ovKey || form.api_key,
+                source: 'override',
+            };
+        }
+        // No override → use form fields
+        return Object.assign(getFormInputs(), { source: 'form' });
+    }
 
-        const { base_url: baseUrl, api_key: apiKey } = getEffectiveInputs();
+    // === Core diagnose: call backend with given base_url + api_key ===
+    async function runDiagnose(baseUrl, apiKey, source) {
+        btn.disabled = true;
+        if (autoBtn) autoBtn.style.display = 'none';
+        lastDiagnosis = null;
 
         if (!baseUrl || !apiKey) {
             result.innerHTML = `
                 <div class="pxd-conn failed">
                     <div class="pxd-conn-icon">${iconX()}</div>
                     <div>
-                        <div class="pxd-conn-label">Заполните Base URL и API Key</div>
-                        <div class="pxd-conn-detail">Используйте поля выше или override-поля ниже</div>
+                        <div class="pxd-conn-label">Нужны Base URL и API Key</div>
+                        <div class="pxd-conn-detail">${source === 'override' ? 'Заполните override-поля ниже или поля выше' : 'Заполните поля Base URL и API Key выше'}</div>
                     </div>
                 </div>`;
             btn.disabled = false;
             return;
         }
 
-        result.innerHTML = `
-            <div class="pxd-loading">
-                <div class="pxd-spinner"></div>
-                Загружаю…
-            </div>`;
+        result.innerHTML = '<div class="pxd-loading"><div class="pxd-spinner"></div>Диагностирую…</div>';
 
         try {
             const res = await fetch(`${API_BASE}/api/providers/diagnose`, {
@@ -108,7 +105,19 @@
         btn.disabled = false;
     }
 
-    // === Render result with new premium classes ===
+    // === Primary button: use form fields above ===
+    function handlePrimaryDiagnose() {
+        const { base_url, api_key } = getFormInputs();
+        runDiagnose(base_url, api_key, 'form');
+    }
+
+    // === Override check button: use override inputs (or fall back to form) ===
+    function handleOverrideCheck() {
+        const { base_url, api_key, source } = getOverrideInputs();
+        runDiagnose(base_url, api_key, source);
+    }
+
+    // === Render result ===
     function renderResult(data) {
         if (!data) { result.innerHTML = ''; return; }
 
@@ -141,11 +150,11 @@
             html += '<div class="pxd-section-label">Endpoints</div>';
             html += '<div class="pxd-endpoints">';
             data.endpoints.forEach(ep => {
-                const methodClass = ep.method === 'GET' ? 'get' : 'post';
+                const mc = ep.method === 'GET' ? 'get' : 'post';
                 html += `
                     <div class="pxd-endpoint-row">
                         <span class="pxd-ep-label">${escapeHtml(ep.label)}</span>
-                        <span class="pxd-method-badge ${methodClass}">${ep.method}</span>
+                        <span class="pxd-method-badge ${mc}">${ep.method}</span>
                         <code class="pxd-ep-url">${escapeHtml(ep.url)}</code>
                     </div>`;
             });
@@ -167,7 +176,7 @@
             });
             html += '</div>';
         } else {
-            html += `<div class="pxd-model-row" style="color:var(--text-dim, #64748b);font-size:12px;padding:6px 8px">Модели не обнаружены — использованы дефолты из шаблонов</div>`;
+            html += '<div style="color:var(--text-dim,#64748b);font-size:12px;padding:8px 10px">Модели не обнаружены — использованы дефолты из шаблонов</div>';
         }
 
         // Recommended values
@@ -194,7 +203,7 @@
         if (!lastDiagnosis || !lastDiagnosis.recommended) return;
         const r = lastDiagnosis.recommended;
         const conn = lastDiagnosis.connection || {};
-        const { api_key: formKey } = getEffectiveInputs();
+        const { api_key: formKey } = getFormInputs();
 
         if (conn.status === 'unreachable') {
             result.innerHTML = `
@@ -208,7 +217,6 @@
             return;
         }
 
-        // Fill form fields
         const fills = [
             ['baseUrl', r.base_url],
             ['model', r.chat_model],
@@ -242,36 +250,22 @@
             </div>`;
     }
 
-    // === Override "Check" button ===
-    function handleOverrideCheck() {
-        if (!overrideUrl || !overrideKey) return;
-        const ovUrl = (overrideUrl.value || '').trim();
-        const ovKey = (overrideKey.value || '').trim();
-        if (!ovUrl || !ovKey) {
-            // No override values — clear them and use form fields
-            overrideUrl.value = '';
-            overrideKey.value = '';
-            diagnose();
-            return;
-        }
-        // Put override values into the main form fields so everything is consistent
-        document.getElementById('baseUrl').value = ovUrl;
-        document.getElementById('apiKey').value = ovKey;
-        // Clear override fields
-        overrideUrl.value = '';
-        overrideKey.value = '';
-        diagnose();
-    }
-
     function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     // === Event listeners ===
-    btn.addEventListener('click', diagnose);
+    btn.addEventListener('click', handlePrimaryDiagnose);
     if (autoBtn) autoBtn.addEventListener('click', autoFill);
     if (overrideCheckBtn) overrideCheckBtn.addEventListener('click', handleOverrideCheck);
 
     // Expose for testing
-    window._providerDiagnose = { diagnose, autoFill, escapeHtml, getEffectiveInputs };
+    window._providerDiagnose = {
+        handlePrimaryDiagnose,
+        handleOverrideCheck,
+        getFormInputs,
+        getOverrideInputs,
+        autoFill,
+        escapeHtml,
+    };
 })();

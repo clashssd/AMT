@@ -4,7 +4,7 @@ import re
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN_PY = os.path.join(BASE, "backend", "main.py")
-MAIN_JS = os.path.join(BASE, "frontend", "js", "main.js")
+MAIN_JS = os.path.join(BASE, "frontend", "js", "core", "main.js")
 PB_JS = os.path.join(BASE, "frontend", "js", "media", "player-browser.js")
 STYLE_CSS = os.path.join(BASE, "frontend", "css", "style.css")
 WEB_SCRAPER = os.path.join(BASE, "backend", "ai_engine", "web_scraper.py")
@@ -128,7 +128,7 @@ class TestFiltersPanel:
         assert m and int(m.group(1)) > 10000, "panel z-index must exceed overlay (10000)"
 
     def test_toggle_active_class(self):
-        src = _read(MAIN_JS)
+        src = _read(os.path.join(BASE, "frontend", "js", "media", "media-overlay.js"))
         assert "playerFiltersToggle" in src
         m = re.search(r"filtersToggle\.classList\.toggle\('active'", src)
         assert m, "filters toggle button must get an 'active' state"

@@ -154,7 +154,7 @@ class TestSearchKindSelection:
 
 class TestWebLinkCards:
     def test_web_url_regex_in_enhance(self):
-        src = (Path(__file__).parent.parent / "frontend" / "js" / "main.js").read_text(encoding="utf-8")
+        src = (Path(__file__).parent.parent / "frontend" / "js" / "core" / "main.js").read_text(encoding="utf-8")
         assert "WEB_URL_RE" in src, "web URL regex missing"
         assert "web-link" in src, "web-link class missing"
         # Open-in-browser button
@@ -176,7 +176,7 @@ class TestJailbreakToggle:
         assert "jailbreakToggle" in html, "jailbreakToggle button missing"
 
     def test_toggle_in_js(self):
-        src = (Path(__file__).parent.parent / "frontend" / "js" / "main.js").read_text(encoding="utf-8")
+        src = (Path(__file__).parent.parent / "frontend" / "js" / "core" / "main.js").read_text(encoding="utf-8")
         assert "jailbreakToggle" in src
         assert "coreJailbreakActive" in src
         assert "core_jailbreak" in src

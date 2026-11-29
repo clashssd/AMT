@@ -1,6 +1,28 @@
-MIT License
+AMT Chat — Dual License (Open Core)
+===================================
 
-Copyright (c) 2026 AMT Chat
+This project is released under an **open core** model:
+
+1. The **core** of AMT Chat, as shipped, is licensed under the **MIT License**
+   (Section A below). The source is readable, and you may use, copy, modify,
+   merge, and fork the core.
+
+2. **Paid / proprietary modules, services, and features** — including any
+   closed-source add-ons, hosted services, premium model endpoints, ad-serving
+   integrations, or other modules that are distributed separately from this
+   repository — are **NOT** MIT. They are protected by copyright and remain
+   "All Rights Reserved" by the rights holder (Section B below).
+
+3. **Your data and your extensions stay yours** (Section C below). Anything you
+   create and drop into the app — your chat history, API keys, agents, skills,
+   personas, themes, custom extensions, and data stored on your machine — is
+   not part of this software's license. It belongs to you.
+
+---
+
+## A. Core license — MIT
+
+Copyright (c) 2026 clashssd (AMT Chat)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +41,46 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## B. Paid & proprietary modules — All Rights Reserved
+
+Copyright (c) 2026 clashssd. All rights reserved.
+
+The following are **not** released under MIT and are protected by copyright:
+
+- Any closed-source module, plugin, or service not included in this
+  repository;
+- Hosted / cloud services operated by the maintainer;
+- Premium or paid model endpoints and any feature gated behind them;
+- Ad-serving, monetization, and related integrations;
+- Proprietary branding, marks, and documentation.
+
+THE [LIST OF PAID/PROPRIETARY FEATURES IS PENDING — TO BE DEFINED BY THE
+MAINTAINER] placeholder. Until each item is explicitly listed above or in a
+separate `LICENSE-PROPRIETARY.md`, treat any closed-source or paid component
+as "All Rights Reserved" by clashssd.
+
+Use of the paid/proprietary modules is governed by a separate commercial
+agreement (if and when offered). Absent such an agreement, you have no right
+to redistribute, reverse-engineer, or build on top of them except as
+expressly permitted by law.
+
+---
+
+## C. Your data & user-created content
+
+You retain all rights to the data and content you create and store on your
+machine: your conversations, API keys, agents, skills, personas, themes, and
+custom extensions. This license does not claim any interest in that content.
+
+---
+
+## Legal note
+
+This is a **dual-license** arrangement chosen for an open-core product. It
+reserves proprietary rights for paid features while keeping the core open and
+forkable under MIT. **Have a lawyer review this before commercializing or
+relying on it.** The "All Rights Reserved" section (B) is intentionally a
+placeholder list to be finalized by the maintainer.

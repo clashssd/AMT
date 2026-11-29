@@ -63,25 +63,8 @@ jobs:
         # test_*.js with node), so no npm install / npm ci is needed.
         run: node tests/run_js_tests.js
 
-  security-audit:
-    name: security audit
-    # Run on main pushes; on PRs only when the "audit" label is present.
-    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'audit')
-    runs-on: windows-latest
-    timeout-minutes: 15
-    env:
-      AMT_HEADLESS: "1"
-      PYTHONUNBUFFERED: "1"
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run security audit
-        # Pure stdlib (urllib/socket); no pip install needed.
-        run: python tests/run_security_audit.py
+# Note: the live security audit (tests/run_security_audit.py) targets a running
+# backend on 127.0.0.1:8000, so it is a local/dev tool, not a CI check. It is
+# NOT wired into this workflow. Run it manually against a live app:
+#   python -m uvicorn main:app --port 8000   (then in another shell)
+#   python tests/run_security_audit.py

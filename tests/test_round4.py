@@ -7,7 +7,8 @@ import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN_PY = os.path.join(BASE, "backend", "main.py")
-MAIN_JS = os.path.join(BASE, "frontend", "js", "main.js")
+MAIN_JS = os.path.join(BASE, "frontend", "js", "core", "main.js")
+MEDIA_JS = os.path.join(BASE, "frontend", "js", "media", "media-overlay.js")
 HOME_HTML = os.path.join(BASE, "frontend", "home.html")
 STYLE_CSS = os.path.join(BASE, "frontend", "css", "style.css")
 IPC_JS = os.path.join(BASE, "electron", "ipc.js")
@@ -136,14 +137,14 @@ class TestSvgPlayerTabs:
 
 class TestGlobalPlayerButtons:
     def test_initGlobalPlayerButtons_exists(self):
-        src = _read(MAIN_JS)
+        src = _read(MEDIA_JS)
         assert "function initGlobalPlayerButtons()" in src
         # Вызывается один раз в модуле
         assert "initGlobalPlayerButtons();" in src
 
     def test_not_inside_initPlayerControls(self):
         """Кнопки фильтров НЕ должны зависеть от initPlayerControls (видео-ветка)."""
-        src = _read(MAIN_JS)
+        src = _read(MEDIA_JS)
         ipc = src.index("function initPlayerControls(")
         end_ipc = src.index("function initGlobalPlayerButtons()", ipc)
         ipc_body = src[ipc:end_ipc]
@@ -151,7 +152,7 @@ class TestGlobalPlayerButtons:
         assert "filtersToggle.addEventListener" not in ipc_body, "filtersToggle всё ещё внутри initPlayerControls"
 
     def test_fullscreen_uses_ipc(self):
-        src = _read(MAIN_JS)
+        src = _read(MEDIA_JS)
         assert "window.api.toggleFullscreen" in src
         ipc_src = _read(IPC_JS)
         assert "window:toggleFullscreen" in ipc_src
@@ -187,6 +188,6 @@ class TestMediaOverlayDrag:
         assert 'id="mediaOverlayDrag"' in src
 
     def test_drag_uses_handle(self):
-        src = _read(MAIN_JS)
+        src = _read(MEDIA_JS)
         assert "const dragHandle = document.getElementById('mediaOverlayDrag')" in src
         assert "dragSource" in src

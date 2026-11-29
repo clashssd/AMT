@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-1.1.48-blue">
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="license" src="https://img.shields.io/badge/license-Open%20Core%20(MIT)%7CProprietary-blue">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB">
   <img alt="tests" src="https://img.shields.io/badge/tests-58%20pytest%20%2B%2015%20node-brightgreen">
@@ -333,7 +333,17 @@ node tests/run_js_tests.js
 
 ## Лицензия
 
-См. файл `LICENSE` (MIT). Расширения, ключи и данные, которые вы добавляете сами, лицензируются вами.
+AMT Chat — **open core**:
+
+- **Ядро** (исходный код в этом репозитории) — **MIT**. Читаемый, можно форкать
+  и дорабатывать.
+- **Платные / проприетарные модули и сервисы** (если и когда появятся) —
+  «All Rights Reserved» (владелец `clashssd`); список уточняется отдельно.
+- **Ваши данные и ваши расширения** (чаты, ключи, агенты, скиллы, темы) — ваши;
+  лицензия на них не распространяется.
+
+Полный текст — `LICENSE` / `LICENSE.md`. Перед коммерческим использованием —
+покажите юристу.
 
 ---
 

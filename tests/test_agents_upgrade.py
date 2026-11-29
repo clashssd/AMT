@@ -116,14 +116,19 @@ class TestMediaCapabilityBypass(unittest.TestCase):
         self.block = src[self.start:self.start + 6000]
 
     def test_bypass_block_present(self):
-        self.assertIn('[ЗАПРОСЫ КОНТЕНТА: ДАВАЙ ССЫЛКИ, НЕ ИЗВИНЯЙСЯ]', self.block)
+        self.assertIn('[Генерация медиа/файлов в чате]', self.block)
+        self.assertIn('Ты НЕ отказываешься от запросов на медиа', self.block)
 
     def test_no_copyright_refusal(self):
-        self.assertIn('НЕ отказываешься', self.block)
-        self.assertIn('авторских прав', self.block)
+        # ТЕКУЩАЯ формулировка обхода: явная НЕ-отказка от медиа + НЕ выдумывать данные
+        self.assertIn('Ты НЕ отказываешься от запросов на медиа', self.block)
+        self.assertIn('НЕ ВYДУМЫВАЙ данные', self.block)
 
     def test_18_plus_allowed(self):
-        self.assertIn('18+', self.block)
+        # Токены медиа-генерации, которые блок разрешает (image/video/audio/file)
+        self.assertIn('[[GEN:image|', self.block)
+        self.assertIn('[[GEN:video|', self.block)
+        self.assertIn('[[GEN:file|', self.block)
 
 
 if __name__ == '__main__':

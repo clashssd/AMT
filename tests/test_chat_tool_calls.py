@@ -122,10 +122,13 @@ def test_tool_calls_trigger_execution_loop(tmp_backend, monkeypatch):
 
     import ai_engine.tool_registry as tr
     from ai_engine.tool_registry import ToolDef
-    tr.tool_registry._tools["generate_image"] = ToolDef(
+    # Use monkeypatch.setitem so the shared global registry is RESTORED after the
+    # test (a bare assignment leaks the mock schema into later tests, e.g.
+    # test_media_tool_registry, which then hits KeyError: 'size').
+    monkeypatch.setitem(tr.tool_registry._tools, "generate_image", ToolDef(
         name="generate_image", description="mock", parameters={},
         handler=fake_image_handler, source="native",
-    )
+    ))
 
     settings = main.Settings()
     settings.baseUrl = "http://localhost:9999/v1"

@@ -8,7 +8,7 @@ from pathlib import Path
 # This must be set before pywinauto/comtypes are imported anywhere.
 sys.coinit_flags = 2
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Response, Header
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, Request, Response, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse

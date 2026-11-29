@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-1.1.48-blue">
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="license" src="https://img.shields.io/badge/license-Open%20Core%20(MIT)%7CProprietary-blue">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB">
   <img alt="tests" src="https://img.shields.io/badge/tests-58%20pytest%20%2B%2015%20node-brightgreen">
@@ -332,7 +332,15 @@ node tests/run_js_tests.js
 
 ## License
 
-See `LICENSE` file (MIT). Extensions, keys, and data you add are licensed by you.
+AMT Chat is **open core**:
+
+- **Core** (the source in this repository) — **MIT**. Readable, forkable.
+- **Paid / proprietary modules & services** (if/when offered) — "All Rights
+  Reserved" (holder `clashssd`); list to be finalized separately.
+- **Your data & your extensions** (chats, keys, agents, skills, themes) are
+  yours; this license does not claim them.
+
+Full text: `LICENSE` / `LICENSE.md`. Have a lawyer review before commercial use.
 
 ---
 

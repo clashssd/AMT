@@ -56,15 +56,22 @@
 
 **Demo (10 s):** question → tool-call with approval → generated image → theme switch.
 
-<!-- AMT-SCREENHOLD: demo.gif -->
-<!-- <p align="center"><img src=".github/assets/demo.gif" alt="AMT Chat demo: chat, tool-call, media, theme" width="100%"></p> -->
+<details>
+<summary><b>Screenshots</b> (expand)</summary>
 
-<!-- AMT-SCREENHOLD: shot-chat.png (Chat: markdown, code block, agent avatar) -->
-<!-- AMT-SCREENHOLD: shot-mcp.png (MCP: 4 presets, statuses) -->
-<!-- AMT-SCREENHOLD: shot-agents.png (Agents/skills) -->
-<!-- AMT-SCREENHOLD: shot-voice.png (Voice: wake-word, statuses) -->
-<!-- AMT-SCREENHOLD: shot-media.png (Media: generated image) -->
-<!-- AMT-SCREENHOLD: shot-themes.png (Themes: editor, 2–3 themes) -->
+| Model diagnostic | Image generation | MCP server + file generation |
+|---|---|---|
+| <img src=".github/assets/shot-diagnostic.jpg" alt="Model connection diagnostic" width="100%"> | <img src=".github/assets/shot-media.jpg" alt="Image generation in chat" width="100%"> | <img src=".github/assets/shot-mcp.jpg" alt="MCP server and fast file generation" width="100%"> |
+
+| Theme editor | Providers | Chat commands help |
+|---|---|---|
+| <img src=".github/assets/shot-themes.jpg" alt="Theme editor" width="100%"> | <img src=".github/assets/shot-providers.jpg" alt="Connecting providers" width="100%"> | <img src=".github/assets/shot-commands.png" alt="Chat commands reference" width="100%"> |
+
+| Coding features | | |
+|---|---|---|
+| <img src=".github/assets/shot-coding.jpg" alt="Coding capabilities" width="100%"> | <img src=".github/assets/shot-media-2.jpg" alt="Media generation (2)" width="100%"> | <img src=".github/assets/shot-themes-2.jpg" alt="Themes (2)" width="100%"> |
+
+</details>
 
 ---
 

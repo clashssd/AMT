@@ -56,15 +56,22 @@
 
 **Демо (10 секунд):** вопрос → tool-call с подтверждением → сгенерированная картинка → смена темы.
 
-<!-- AMT-SCREENHOLD: demo.gif -->
-<!-- <p align="center"><img src=".github/assets/demo.gif" alt="Демо AMT Chat: чат, tool-call, медиа, тема" width="100%"></p> -->
+<details>
+<summary><b>Скриншоты</b> (развернуть)</summary>
 
-<!-- AMT-SCREENHOLD: shot-chat.png (Чат: markdown, код-блок, аватар агента) -->
-<!-- AMT-SCREENHOLD: shot-mcp.png (MCP: 4 пресета, статусы) -->
-<!-- AMT-SCREENHOLD: shot-agents.png (Агенты/скиллы) -->
-<!-- AMT-SCREENHOLD: shot-voice.png (Голос: wake-word, статусы) -->
-<!-- AMT-SCREENHOLD: shot-media.png (Медиа: сгенерированная картинка) -->
-<!-- AMT-SCREENHOLD: shot-themes.png (Темы: редактор, 2–3 темы) -->
+| Диагностика моделей | Генерация картинок | MCP-сервер + генерация файлов |
+|---|---|---|
+| <img src=".github/assets/shot-diagnostic.jpg" alt="Диагностика подключения моделей" width="100%"> | <img src=".github/assets/shot-media.jpg" alt="Генерация картинок в чате" width="100%"> | <img src=".github/assets/shot-mcp.jpg" alt="MCP-сервер и быстрая генерация файлов" width="100%"> |
+
+| Редактор тем | Провайдеры | Справка команд чата |
+|---|---|---|
+| <img src=".github/assets/shot-themes.jpg" alt="Редактор тем" width="100%"> | <img src=".github/assets/shot-providers.jpg" alt="Подключение провайдеров" width="100%"> | <img src=".github/assets/shot-commands.png" alt="Справка по командам чата" width="100%"> |
+
+| Возможности кодинга | | |
+|---|---|---|
+| <img src=".github/assets/shot-coding.jpg" alt="Возможности кодинга" width="100%"> | <img src=".github/assets/shot-media-2.jpg" alt="Генерация медиа (2)" width="100%"> | <img src=".github/assets/shot-themes-2.jpg" alt="Темы (2)" width="100%"> |
+
+</details>
 
 ---
 

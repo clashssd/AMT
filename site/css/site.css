@@ -118,6 +118,17 @@ a:hover { color: var(--ink); }
 .site-nav a.gh {
   color: var(--ink); border: 1px solid var(--hair); background: var(--glass-2);
 }
+.site-nav a.dl {
+  color: #0a0f1a; font-weight: 700;
+  background: linear-gradient(120deg, var(--accent), #b6a8e8);
+  border: 1px solid rgba(139,134,201,0.4);
+  box-shadow: 0 4px 18px -6px rgba(139,134,201,0.55), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+.site-nav a.dl:hover {
+  color: #0a0f1a;
+  background: linear-gradient(120deg, #9a95d4, #c3b7f0);
+  text-decoration: none;
+}
 
 /* lang toggle — button-in-button style */
 .lang-toggle {

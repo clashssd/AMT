@@ -40,6 +40,14 @@
   <a href="README.md">Русский</a>
 </p>
 
+> ### 🌐 Official website
+>
+> **Features · demo · quick start · comparison · architecture · FAQ** — easy to read, with a direct path to the download.
+>
+> <a href="https://clashssd.github.io/AMT/"><b>Open the website →</b></a>
+>
+> _(Repo docs are in-depth; the site is the showcase + quick start. Both lead to the GitHub release.)_
+
 ---
 
 ## Demo

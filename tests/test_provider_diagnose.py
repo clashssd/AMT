@@ -123,3 +123,35 @@ class TestProviderDiagnose:
         assert "endpoints" in data
         assert "recommended" in data
         assert "models" in data
+
+    def test_no_double_v1_in_endpoints(self, tmp_backend, monkeypatch):
+        """When base_url already has /v1 AND template v1_suffix, endpoints must NOT
+        contain /v1/v1 (the double-suffix bug)."""
+        _providers = tmp_backend["tmp"] / "providers.json"
+        _providers.write_text(json.dumps({
+            "providers": [
+                {
+                    "id": "p_v1",
+                    "name": "V1 Provider",
+                    "base_url": "https://gen.pollinations.ai",
+                    "capabilities": {"image": True, "video": True, "audio": True},
+                    "dialect": {"v1_suffix": True},
+                }
+            ],
+            "activeId": "",
+        }), encoding="utf-8")
+        monkeypatch.setenv("AMT_PROVIDERS_FILE", str(_providers))
+        main.PROVIDERS_FILE = str(_providers)
+
+        client = TestClient(main.app)
+        # base_url ALREADY has /v1 (user typed it that way)
+        r = client.post("/api/providers/diagnose",
+                        json={"base_url": "https://gen.pollinations.ai/v1", "api_key": "sk-test"})
+        assert r.status_code == 200
+        data = r.json()
+        for ep in data.get("endpoints", []):
+            assert "/v1/v1/" not in ep["url"], f"double /v1 in {ep['label']}: {ep['url']}"
+        # The chat endpoint should be exactly .../v1/chat/completions (single /v1)
+        chat_ep = next(e for e in data["endpoints"] if e["label"].startswith("Chat"))
+        assert chat_ep["url"].endswith("/v1/chat/completions")
+        assert "/v1/v1" not in chat_ep["url"]

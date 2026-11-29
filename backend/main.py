@@ -5670,12 +5670,21 @@ async def providers_diagnose(payload: ProviderDiagnoseIn):
             return ""
         return ""
 
-    # Determine the effective base URL for media (with /v1 suffix if the template says so)
+    # Determine the effective base URL for media (with /v1 suffix if the template says so).
+    # НОРМАЛИЗАЦИЯ: снимаем ХВОСТОВОЙ /v1 из base_url → "bare host". Тогда v1_base всегда
+    # содержит РОВНО ОДИН /v1 (при v1_suffix) — это убирает баг двойного /v1/v1, когда
+    # пользователь ввёл base_url уже с /v1.
     tpl_dialect = tpl.get("dialect", {})
     needs_v1 = tpl_dialect.get("v1_suffix", False)
-    media_base = base_url
-    if needs_v1 and not base_url.lower().endswith("/v1"):
-        media_base = base_url + "/v1"
+    _bare = base_url
+    while _bare.lower().endswith("/v1"):
+        _bare = _bare[:-3].rstrip("/")
+    # Эффективный v1-base: с /v1 если нужен суффикс ИЛИ если base уже его содержал.
+    _had_v1 = base_url.lower().endswith("/v1")
+    if needs_v1 or _had_v1:
+        media_base = f"{_bare}/v1"
+    else:
+        media_base = _bare
 
     recommended = {
         "base_url": base_url,
@@ -5691,28 +5700,26 @@ async def providers_diagnose(payload: ProviderDiagnoseIn):
 
     # Build endpoint list
     endpoints = []
-    host = base_url  # without /v1 for display
-    v1_base = media_base if needs_v1 else base_url
+    # media_base уже нормализован: ровно один /v1 (если нужен) или bare host.
+    v1_base = media_base
     # Chat
-    chat_ep = f"{v1_base}/chat/completions" if needs_v1 else f"{base_url}/v1/chat/completions"
+    chat_ep = f"{v1_base}/chat/completions"
     endpoints.append({"label": "Chat (LLM)", "method": "POST", "url": chat_ep})
     if tpl_caps.get("image") or all_caps["image"]:
-        img_ep = f"{v1_base}/images/generations" if needs_v1 else f"{base_url}/v1/images/generations"
+        img_ep = f"{v1_base}/images/generations"
         endpoints.append({"label": "Картинки (image)", "method": "POST", "url": img_ep})
-        endpoints.append({"label": "Картинки i2i", "method": "POST", "url": f"{v1_base if needs_v1 else base_url + '/v1'}/images/edits"})
+        endpoints.append({"label": "Картинки i2i", "method": "POST", "url": f"{v1_base}/images/edits"})
     if tpl_caps.get("video") or all_caps["video"]:
-        vid_ep = f"{v1_base}/videos" if needs_v1 else f"{base_url}/v1/videos/text2video"
-        if tpl_dialect.get("videos_mode_body"):
-            vid_ep = f"{v1_base}/videos"
+        vid_ep = f"{v1_base}/videos" if tpl_dialect.get("videos_mode_body") else f"{v1_base}/videos/text2video"
         endpoints.append({"label": "Видео", "method": "POST", "url": vid_ep})
     if tpl_caps.get("audio") or all_caps["audio"]:
-        aud_ep = f"{v1_base}/audio/speech" if needs_v1 else f"{base_url}/v1/audio/speech"
+        aud_ep = f"{v1_base}/audio/speech"
         endpoints.append({"label": "Аудио (TTS)", "method": "POST", "url": aud_ep})
     if tpl_dialect.get("stt"):
-        stt_ep = f"{v1_base}/audio/transcriptions" if needs_v1 else f"{base_url}/v1/audio/transcriptions"
+        stt_ep = f"{v1_base}/audio/transcriptions"
         endpoints.append({"label": "STT", "method": "POST", "url": stt_ep})
     # Models
-    endpoints.append({"label": "Модели", "method": "GET", "url": models_endpoint_used or f"{base_url}/models"})
+    endpoints.append({"label": "Модели", "method": "GET", "url": models_endpoint_used or f"{v1_base}/models"})
 
     return {
         "ok": connection.get("status") in ("connected", "auth_failed", "not_found"),

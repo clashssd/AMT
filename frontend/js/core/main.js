@@ -1867,7 +1867,8 @@ function renderPersistedMedia(el, msg) {
             mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
         } else if (kind === 'file' && dataStr) {
             const a = document.createElement('a');
-            a.href = dataStr;
+            // data = исходное имя файла; download-ссылка = /api/files/<name>
+            a.href = `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
             a.textContent = 'Скачать файл';
             a.download = '';
             a.target = '_blank';
@@ -2466,7 +2467,8 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                                 mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
                             } else if (kind === 'file' && dataStr) {
                                 const a = document.createElement('a');
-                                a.href = dataStr;
+                                // data = исходное имя файла; download-ссылка = /api/files/<name>
+                                a.href = `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
                                 a.textContent = 'Скачать файл';
                                 a.download = '';
                                 a.target = '_blank';

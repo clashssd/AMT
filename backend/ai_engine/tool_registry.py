@@ -453,7 +453,12 @@ async def _handle_generate_file(filetype: str, content: str, title: str = "", la
         preview = filegen.preview_html(data, filetype)[:500]
     except Exception:
         pass
-    return json.dumps({"stored_name": stored_name, "filename": filename, "preview": preview}, ensure_ascii=False)
+    # Фронтенд ожидает {type:'media', kind:'file', data}. data = ИСХОДНОЕ имя файла:
+    # фронт соберёт download-ссылку ${API_BASE}/api/files/<data> (эндпоинт глоссомат
+    # *_{safe}). Без этого поля файл не превращался в кликабельную карточку.
+    return json.dumps({"type": "media", "kind": "file", "data": filename,
+                        "stored_name": stored_name, "filename": filename,
+                        "preview": preview}, ensure_ascii=False)
 
 
 def register_native_tools(registry: ToolRegistry) -> None:

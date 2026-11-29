@@ -199,3 +199,15 @@ def test_get_alt_url_audio():
 
 def test_get_alt_url_unknown_kind():
     assert media._get_alt_url("https://x.com", "unknown", model="m") == ""
+
+
+def test_gen_video_body_strips_s_from_duration():
+    """duration '5s' must be sent as '5' (numeric) — providers reject '5s'."""
+    b = media._gen_video_body("p", "5s", "16:9", "", {})
+    assert b["duration"] == "5", f"expected '5', got {b['duration']!r}"
+    # already-numeric string passes through unchanged
+    b2 = media._gen_video_body("p", "4", "9:16", "", {})
+    assert b2["duration"] == "4"
+    # empty falls back to default '5'
+    b3 = media._gen_video_body("p", "", "16:9", "", {})
+    assert b3["duration"] == "5"

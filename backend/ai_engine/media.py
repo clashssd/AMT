@@ -426,8 +426,10 @@ def _missing_base_error(p: dict, feature: str) -> dict:
 
 def _gen_video_body(prompt: str, duration: str, aspect_ratio: str, model: str, extra: dict) -> dict:
     """Generic text2video body. Provider-neutral: forward user's model only if set.
-    Extra merges last (user can override)."""
-    body = {"prompt": prompt, "duration": duration, "aspect_ratio": aspect_ratio}
+    Extra merges last (user can override). duration: strip trailing 's' if present
+    (providers expect a number, not "5s")."""
+    _dur = str(duration or "5").rstrip("sS") or "5"
+    body = {"prompt": prompt, "duration": _dur, "aspect_ratio": aspect_ratio}
     if (model or "").strip():
         body["model"] = model
     if extra:
@@ -1225,7 +1227,7 @@ def generate_video(base_url: str = "", api_key: str = "", model: str = "", promp
                 _vid_model = model if "video" in (model or "").lower() else (_FB_VIDEO_MODEL or model or "")
                 if not _vid_model:
                     _vid_model = _FB_VIDEO_MODEL or ""
-                _sec = str(duration or "5")
+                _sec = str(duration or "5").rstrip("sS") or "5"
                 _body = {"prompt": prompt,
                           "mode": "text", "seconds": _sec,
                           "size": "720P", "aspect_ratio": aspect_ratio, "n": 1}

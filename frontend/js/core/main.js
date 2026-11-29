@@ -5135,6 +5135,7 @@ function renderStorageInteractive(agents, skills, keys, sessions, files, memory,
             add: false,
             clearAll: files.length ? { label: 'Очистить всё', act: async () => { const ok = await amtConfirm({ title: 'Удалить все файлы?', text: `Будут удалены файлы (${files.length}).`, yesLabel: 'Удалить всё' }); if (!ok) return; for (const f of files) { try { await fetch(`${API_BASE}/api/files/${encodeURIComponent(f.id)}`, { method: 'DELETE' }); } catch {} } loadStorage(); } } : null,
             itemActions: f => [
+                { label: 'Открыть', cls: 'on', title: 'Открыть/скачать файл', act: () => { const a = document.createElement('a'); a.href = `${API_BASE}/api/files/${encodeURIComponent(f.id)}`; a.download = f.t; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); } },
                 { label: 'Удалить', cls: 'danger', act: () => amtConfirm({ title: 'Удалить файл?', text: `«${f.t}» будет удалён.`, yesLabel: 'Удалить' }).then(ok => { if (ok) fetch(`${API_BASE}/api/files/${encodeURIComponent(f.id)}`, { method: 'DELETE' }).then(() => loadStorage()); }) },
                 { label: 'В папку', cls: 'folder-move', title: 'Переместить в папку', act: () => moveItemToFolder('files', f) },
             ] },

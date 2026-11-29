@@ -2226,7 +2226,23 @@ async function sendMessage() {
     addUserMessage(userMsgContent, true, hasFiles ? _filesForThisMessage.map(f => f.name) : null, _filesForThisMessage || null);
 
     const chat = getCurrentChat();
-    const historyForApi = chat.messages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+    const historyForApi = chat.messages.slice(0, -1).map(m => {
+        let content = m.content;
+        // Несём сгенерированное ИИ-медиа (msg._media) в историю, чтобы LLM в
+        // следующем ходе ЗНАЛ, что картинка/файл уже был сгенерирован и показан.
+        // Без этого LLM "забывает" результат и отвечает "я не отправил фото".
+        if (m._media && m._media.length) {
+            const mediaLines = m._media.map(item => {
+                const kind = item.kind || 'image';
+                const data = item.data || '';
+                const label = kind === 'image' ? 'картинка' : kind === 'video' ? 'видео' : kind === 'audio' ? 'аудио' : 'файл';
+                const ref = data.startsWith('http') ? data : (kind === 'file' ? data : `(data-URI, ${data.length} символов)`);
+                return `[Сгенерировано: ${label} → ${ref}]`;
+            });
+            content = `${content}\n${mediaLines.join('\n')}`;
+        }
+        return { role: m.role, content };
+    });
 
     // Ключ может быть в поле настроек ЛИБО в многоключевом хранилище (keys.json)
     if (!apiKeyInput.value.trim() && !(await hasUsableKey())) {
@@ -2439,13 +2455,21 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                 // Результат инструмента: ищем running-карточку с таким tool и обновляем её
                 const contentEl = el.querySelector('.message-content');
                 if (!contentEl) return;
-                const card = contentEl.querySelector(`.tool-call-card[data-tool="${CSS.escape(data.tool || 'tool')}"].running`);
-                if (card) {
-                    const result = data.result;
-                    const preview = typeof result === 'string' ? result.slice(0, 200) : JSON.stringify(result).slice(0, 200);
+                const result = data.result;
+                const preview = typeof result === 'string' ? result.slice(0, 200) : JSON.stringify(result).slice(0, 200);
+                let card = contentEl.querySelector(`.tool-call-card[data-tool="${CSS.escape(data.tool || 'tool')}"].running`);
+                if (!card) {
+                    // Running-карточки нет (tool_call_start не дошёл / не совпал): создаём
+                    // свою, чтобы media не терялось молча (фикс "не отправил фото").
+                    card = document.createElement('div');
+                    card.className = 'tool-call-card done';
+                    card.dataset.tool = data.tool || 'tool';
+                    contentEl.appendChild(card);
+                } else {
                     card.classList.remove('running');
                     card.classList.add('done');
-                    card.innerHTML = `<span class="tool-icon">��</span> ${escapeHtml(data.tool || 'tool')} → ${escapeHtml(preview)}`;
+                }
+                card.innerHTML = `<span class="tool-icon">✅</span> ${escapeHtml(data.tool || 'tool')} → ${escapeHtml(preview)}`;
                     // Для нативных медиа-инструментов (generate_image, generate_video, generate_audio, generate_file)
                     // результат — JSON {type:'media', kind, data} или {type:'error', error}. Рендерим медиа/файл inline,
                     // НЕ вызывая renderGenInChat (он сгенерирует заново).
@@ -2460,7 +2484,21 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                             const mwrap = document.createElement('div');
                             mwrap.className = 'tool-result-media';
                             if (kind === 'image' && dataStr) {
-                                mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px" onerror="this.closest('.tool-result-media').innerHTML='<span style=&quot;color:var(--text-dim);font-size:12px&quot;>Картинка не загрузилась</span>'">`;
+                                // Картинка рендерится обычным <img>. Если URL не загрузится
+                                // (i2i-URL временно недоступен / signed expired) — listener ниже
+                                // заменит её на кликабельную fallback-ссылку, а НЕ молча скроет.
+                                mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px">`;
+                                const imgEl = mwrap.querySelector('img');
+                                if (imgEl) {
+                                    imgEl.addEventListener('error', function() {
+                                        this.replaceWith(Object.assign(document.createElement('a'), {
+                                            className: 'tool-result-media-retry',
+                                            href: dataStr,
+                                            target: '_blank',
+                                            textContent: '🖼️ Открыть картинку (ссылка)'
+                                        }));
+                                    }, { once: true });
+                                }
                             } else if (kind === 'audio' && dataStr) {
                                 mwrap.innerHTML = `<audio controls src="${dataStr}" style="max-width:100%"></audio>`;
                             } else if (kind === 'video' && dataStr) {
@@ -2480,7 +2518,6 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                         }
                     }
                     scrollToBottomIfNear();
-                }
             }
         };
 

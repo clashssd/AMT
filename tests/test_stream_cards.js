@@ -429,7 +429,12 @@ t('setBotContent renders inline image for .png URLs', () => {
 t('streamViaWebSocket done handler calls enhanceStreamCards', () => {
   const doneBlockStart = src.indexOf("data.type === 'done'");
   assert.ok(doneBlockStart > 0, "done handler not found");
-  const slice = src.slice(doneBlockStart, doneBlockStart + 4000);
+  // Window widened from 4000 → 8000: the done handler is long (it rebuilds
+  // lastAssistantMedia cards before calling enhanceStreamCards, which sits
+  // ~5900 chars past the "data.type === 'done'" marker). 8000 still stays
+  // within the single done handler (enhanceStreamCards is followed by
+  // currentWs.close(), the handler's tail).
+  const slice = src.slice(doneBlockStart, doneBlockStart + 8000);
   assert.ok(slice.includes('renderMediaInText'), 'done handler should call renderMediaInText');
   assert.ok(slice.includes('enhanceStreamCards'), 'done handler should call enhanceStreamCards');
 });

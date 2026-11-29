@@ -1108,10 +1108,10 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                                                       "Content-Type": content_type},
                                              content=body))
 
-    def _try_text2img(client) -> dict:
+    def _try_text2img(client, model_override=None) -> dict:
         # Обычная генерация (без рефа) — OpenAI-совместимый /images/generations.
         jbody = {"prompt": prompt, "n": 1, "size": size}
-        _eff_model = model or _FB_IMAGE_MODEL
+        _eff_model = model_override if model_override is not None else (model or _FB_IMAGE_MODEL)
         if _eff_model:
             jbody["model"] = _eff_model
         if is_agnes:
@@ -1175,12 +1175,15 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                 # ref (no /images/edits, or extra_body needs a public URL). Fall back to
                 # text-to-image so the user still gets a usable result, with a clear note.
                 # Also retry text2img on transient upstream errors.
-                out2 = _try_text2img(c)
+                # BUG A FIX: use _FB_IMAGE_MODEL (default text2img model) instead of the
+                # i2i model (which may be i2i-only and can't do text2img). Per user rule:
+                # after 1 fail, fall back to default values.
+                out2 = _try_text2img(c, _FB_IMAGE_MODEL)
                 t2_attempt = 1
                 while out2.get("ok") is False and _is_transient(out2) and t2_attempt < 5:
                     t2_attempt += 1
                     time.sleep(3.0 * t2_attempt)  # backoff: 6s, 9s, 12s, 15s
-                    out2 = _try_text2img(c)
+                    out2 = _try_text2img(c, _FB_IMAGE_MODEL)
                 if out2.get("ok"):
                     out2["note"] = (
                         u"image-to-image not supported by this provider \u2014"
@@ -1190,9 +1193,13 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                 # Smart 405 auto-fallback: if text2img got 405 METHOD_NOT_ALLOWED,
                 # try the GET /image/{prompt}?model= URL-based method.
                 if _is_method_mismatch(out2):
-                    fb = _try_405_fallback(p, "image", model or _FB_IMAGE_MODEL,
+                    fb = _try_405_fallback(p, "image", _FB_IMAGE_MODEL,
                                            prompt, size, proxy=proxy)
                     if fb.get("ok"):
+                        fb["note"] = (
+                            u"image-to-image not supported by this provider \u2014"
+                            u" generated from the text prompt instead"
+                        )
                         return fb
                 return out2 if out2.get("ok") is False else out
             # text2img path

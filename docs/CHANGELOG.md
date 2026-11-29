@@ -9,7 +9,17 @@
 
 ---
 
-## 1.1.42 — текущий (2026-11-29)
+## 1.1.43 — текущий (2026-11-29)
+
+Медиа-фиксы: i2i fallback модель + i2i bypass в /api/media/generate + note отображение:
+
+- **BUG A — i2i fallback reuse i2i model:** когда i2i не поддерживается (404/unsupported), text2img fallback использовал ту же i2i-модель (kontext и т.п.) → text2img тоже падал → картинки не было вообще. Теперь fallback переключается на `_FB_IMAGE_MODEL` (generic text2img модель) — картинка генерируется.
+- **BUG B — note inconsistency:** 405-GET fallback в i2i-пути не ставил note "i2i not supported". Теперь note ставится во всех fallback-ветках.
+- **i2i bypass в /api/media/generate:** когда `kind=image` + `ref_image_b64`, обход `generate_media` facade → прямой вызов `generate_image_ref` (корректный i2i + fallback + note).
+- **Note display in renderGenInChat:** frontend показывает ⚠ note под картинкой, когда backend сообщ��ет о fallback'е i2i→text2img.
+- **Provider-neutral:** все фиксы работают для любого провайдера. Без хардкода моделей/URL.
+
+## 1.1.42 — (2026-11-29)
 
 Медиа-фиксы: карточки с кликом-открыть + fallback-инжекция [[GEN]] + note-сигнализация i2i→text2img:
 

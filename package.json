@@ -1,7 +1,7 @@
 {
   "name": "amt-chat",
   "productName": "AMT Chat",
-  "version": "1.1.42",
+  "version": "1.1.43",
   "description": "Local AI assistant with desktop shell and extension system",
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,7 @@
     "test:js": "node tests/run_js_tests.js",
     "test": "pytest tests/ && node tests/run_js_tests.js",
     "build:py": "python -m PyInstaller backend/amt-backend.spec --noconfirm",
-    "sync-frontend": "node -e \"const fs=require('fs'),p=require('path'),s=p.resolve('frontend'),d=p.resolve('dist/amt-backend/_internal/frontend');fs.mkdirSync(d,{recursive:true});fs.rmSync(d,{recursive:true,force:true});fs.cpSync(s,d,{recursive:true});console.log('frontend → dist/amt-backend/_internal/frontend')\"",
+    "sync-frontend": "node -e \"const fs=require('fs'),p=require('path'),s=p.resolve('frontend'),d=p.resolve('dist/amt-backend/_internal/frontend');fs.mkdirSync(d,{recursive:true});fs.rmSync(d,{recursive:true,force:true});fs.cpSync(s,d,{recursive:true});console.log('frontend \u0432\u2020\u2019 dist/amt-backend/_internal/frontend')\"",
     "build": "electron-builder",
     "build:win": "npm run sync-frontend && electron-builder --win",
     "build:all": "node scripts/build.js all"
@@ -47,7 +47,9 @@
       {
         "from": "dist/amt-backend",
         "to": "amt-backend",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "directories": {

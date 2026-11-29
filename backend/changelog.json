@@ -1,8 +1,20 @@
 {
-  "version": "1.1.42",
+  "version": "1.1.43",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.43",
+      "date": "2026-11-29",
+      "title": "Медиа: i2i fallback на generic text2img модель + i2i bypass + note отображение",
+      "changes": [
+        "Баг (i2i fallback reuse model): когда i2i не поддерживается, text2img fallback использовал i2i-модель (kontext и т.п.) → text2img тоже падал. Теперь fallback переключается на generic text2img модель (_FB_IMAGE_MODEL) — картинка генерируется.",
+        "Баг (note inconsistency): 405-GET fallback в i2i-пути не ставил note. Теперь note ставится во всех fallback-ветках.",
+        "i2i bypass в /api/media/generate: kind=image + ref_image_b64 → прямой вызов generate_image_ref (корректный i2i + fallback + note), обход generate_media facade.",
+        "Note display: frontend показывает ⚠ note под картинкой при fallback i2i→text2img.",
+        "Все фиксы provider-neutral — без хардкода моделей/URL."
+      ]
+    },
     {
       "version": "1.1.42",
       "date": "2026-11-29",

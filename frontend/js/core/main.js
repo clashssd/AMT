@@ -5737,6 +5737,14 @@ async function renderGenInChat(item, hostEl) {
             wrap.appendChild(img);
             addMediaOpenBtn(wrap, '🔍 Открыть', () => { if (window.openMediaOverlay) window.openMediaOverlay('image', img.src); });
             addMediaDownload(wrap, res, 'картинка');
+            // Note from backend (e.g. "i2i not supported — generated from text prompt")
+            if (res.note) {
+                const noteEl = document.createElement('div');
+                noteEl.className = 'gen-inline-note';
+                noteEl.style.cssText = 'font-size:11px;color:var(--warn,#c9a227);padding:4px 0 0;line-height:1.4';
+                noteEl.textContent = '⚠ ' + res.note;
+                wrap.appendChild(noteEl);
+            }
         } else {
             wrap.innerHTML = `<div class="gen-inline-err">Ваш ключ не поддерживает картинки. Укажите другой (Настройки → Медиа-ключи): ${escapeHtml(res.error || '')}</div>`;
         }

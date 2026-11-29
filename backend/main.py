@@ -6356,12 +6356,20 @@ async def _media_generate_inner(req: MediaGenRequest):
     # Универсальный фасад: если пользователь указал пути (paths) или приложил файл —
     # идёт через generate_media (fallback кастомные→дефолты). Иначе — существующая
     # диспетчеризация по kind (без изменений).
+    # i2i (image-to-image) requires the dedicated generate_image_ref path, which
+    # has proper fallback handling (i2i→text2img with note). The universal
+    # generate_media facade doesn't do this, so bypass it when a ref image is
+    # attached for image kind.
+    if req.kind == "image" and req.ref_image_b64:
+        res = media_gen.generate_image_ref(cfg["base"], cfg["key"], cfg["model"],
+                                           req.prompt, req.size or "1024x1024",
+                                           req.ref_image_b64, cfg["proxy"],
+                                           req.custom_params)
+        return res
     if req.paths is not None or req.ref_image_b64:
         attached = req.ref_image_b64 or req.video_example_b64 or None
         is_voice = (req.kind == "audio")
         is_video = (req.kind == "video")
-        # Все kind-specific параметры передаются ТОЧЬ-В-ТОЧЬ, иначе провайдер
-        # отклонит запрос (например, TTS без voice → 500).
         return media_gen.generate_media(cfg["key"], cfg["base"], cfg["model"],
                                         req.paths, req.prompt,
                                         attached_file=attached, is_voice=is_voice,

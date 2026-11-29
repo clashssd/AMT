@@ -9,7 +9,13 @@
 
 ---
 
-## 1.1.43 — текущий (2026-11-29)
+## 1.1.44 — текущий (2026-11-30)
+
+Диагностика провайдера: фикс ложного 403 от CDN/Cloudflare:
+
+- **Diagnose 403 HTML → CDN:** когда `base_url` без `/v1`, первый кандидат `/models` отдаёт 403 Cloudflare HTML (не API-ошибка). Раньше код останавливался и показывал «HTTP 403: <DOCTYPE html>». Теперь HTML-403 от CDN → continue к следующему кандидату (`/v1/models`). Реальный JSON-403/401 от API → break (auth_failed). Provider-neutral.
+
+## 1.1.43 — (2026-11-29)
 
 Медиа-фиксы: i2i fallback модель + i2i bypass в /api/media/generate + note отображение:
 

@@ -965,15 +965,16 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
     def _run_ref(client, raw: bytes, ref_b64: str) -> dict:
         # Provider-neutral retry loop: on transient upstream errors (5xx /
         # "Failed to reach upstream"), re-attempt the ref path (edits + agnes
-        # extra_body) up to 3 times with backoff, so a momentary hub blip does
-        # not surface to the user. Non-transient errors return immediately.
+        # extra_body) up to 5 times with backoff, so a hub blip (which can last
+        # 20-30s on the agnes aggregator) does not surface to the user.
+        # Non-transient errors return immediately.
         out = _try_edits(client, raw)
         if out.get("ok") is False and is_agnes:
             out = _try_agnes_ref(client, ref_b64)
         attempt = 1
-        while out.get("ok") is False and _is_transient(out) and attempt < 3:
+        while out.get("ok") is False and _is_transient(out) and attempt < 5:
             attempt += 1
-            time.sleep(2.0 * attempt)  # backoff: 4s, 6s
+            time.sleep(3.0 * attempt)  # backoff: 6s, 9s, 12s, 15s (~42s window)
             out = _try_edits(client, raw)
             if out.get("ok") is False and is_agnes:
                 out = _try_agnes_ref(client, ref_b64)
@@ -1015,9 +1016,9 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                 # Also retry text2img on transient upstream errors.
                 out2 = _try_text2img(c)
                 t2_attempt = 1
-                while out2.get("ok") is False and _is_transient(out2) and t2_attempt < 3:
+                while out2.get("ok") is False and _is_transient(out2) and t2_attempt < 5:
                     t2_attempt += 1
-                    time.sleep(2.0 * t2_attempt)
+                    time.sleep(3.0 * t2_attempt)  # backoff: 6s, 9s, 12s, 15s
                     out2 = _try_text2img(c)
                 if out2.get("ok"):
                     out2["note"] = (

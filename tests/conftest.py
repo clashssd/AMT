@@ -38,7 +38,7 @@ def tmp_backend(tmp_path, monkeypatch):
         "contextWindow": 128000,
         "httpProxy": "",
         "httpsProxy": "",
-    }))
+    }), encoding="utf-8")
 
     monkeypatch.setenv("AMT_LOG_DIR", str(logs_dir))
     monkeypatch.setenv("AMT_CHATS_DIR", str(chats_dir))

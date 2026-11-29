@@ -29,7 +29,7 @@ class TestSettingsModel:
         # old file without the new keys
         p = tmp_path / "s.json"
         p.write_text(json.dumps({"baseUrl": "http://x", "model": "m"}))
-        s = main.Settings(**json.loads(p.read_text()))
+        s = main.Settings(**json.loads(p.read_text(encoding="utf-8")))
         assert s.topP == 1.0            # default applied
         assert s.responseFormat == "text"
         assert s.retries == 4

@@ -102,7 +102,7 @@ def test_get_settings_includes_new_fields(client):
 def test_save_settings_persits_to_file(client, tmp_backend):
     r = client.post("/api/settings", json={"apiKey": "sk-123", "model": "gpt-4o", "maxTokens": 8000})
     assert r.json()["status"] == "saved"
-    data = json.loads(tmp_backend["settings_file"].read_text())
+    data = json.loads(tmp_backend["settings_file"].read_text(encoding="utf-8"))
     assert data["apiKey"] == "sk-123"
     assert data["maxTokens"] == 8000
 
@@ -112,7 +112,7 @@ def test_save_settings_keeps_old_key_when_empty(client, tmp_backend):
     main.server_settings = main.Settings(apiKey="sk-existing")
     client.post("/api/settings", json={"apiKey": ""})
     # old key must be retained
-    data = json.loads(tmp_backend["settings_file"].read_text())
+    data = json.loads(tmp_backend["settings_file"].read_text(encoding="utf-8"))
     assert data["apiKey"] == "sk-existing"
 
 
@@ -233,7 +233,7 @@ def test_memory_wipe(client, tmp_backend):
     r = client.post("/api/memory/wipe")
     assert r.json()["status"] == "wiped"
     assert main.memory.facts == []
-    assert json.loads(tmp_backend["mem_file"].read_text())["facts"] == []
+    assert json.loads(tmp_backend["mem_file"].read_text(encoding="utf-8"))["facts"] == []
 
 
 # =============== ORCHESTRATOR ===============
@@ -248,7 +248,7 @@ def test_orch_config_set(client, tmp_backend):
     assert r.json()["status"] == "updated"
     assert r.json()["config"]["auto_mode"] is False
     # persisted
-    data = json.loads(tmp_backend["settings_file"].read_text())
+    data = json.loads(tmp_backend["settings_file"].read_text(encoding="utf-8"))
     assert data["orchestrator"]["auto_mode"] is False
 
 
@@ -284,5 +284,5 @@ def test_chats_save(client, tmp_backend):
     r = client.post("/api/chats/save", json=payload)
     assert r.json()["status"] == "saved"
     assert r.json()["count"] == 1
-    stored = json.loads((tmp_backend["chats_dir"] / "all_chats.json").read_text())
+    stored = json.loads((tmp_backend["chats_dir"] / "all_chats.json").read_text(encoding="utf-8"))
     assert stored == payload["chats"]

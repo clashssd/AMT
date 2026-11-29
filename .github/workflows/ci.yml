@@ -48,12 +48,16 @@ jobs:
           node-version: "20"
 
       - name: Install Python test dependencies
-        # Minimal set the headless pytest suite imports at collection time.
-        # The full requirements.txt pulls binary wheels (vosk, playwright,
-        # pyinstaller, office libs) that fail or time out on windows-latest —
-        # none of them are imported by the tests (vosk/comtypes/playwright are
-        # imported lazily inside functions only).
-        run: pip install "fastapi>=0.110.0" "httpx>=0.26.0" "pydantic>=2.6.0" "cryptography>=42.0.0" "pytest>=8.0" "pytest-asyncio>=0.23"
+        # Minimal set the headless pytest suite imports. The full
+        # requirements.txt pulls heavy/optional wheels (vosk, playwright,
+        # pyinstaller, comtypes) that fail or time out on windows-latest —
+        # none are imported by the tests (vosk/comtypes/playwright are imported
+        # lazily inside functions only).
+        #
+        # File-generation tests (test_filegen.py) import python-docx, openpyxl,
+        # python-pptx, reportlab and markdown at runtime, so those are installed
+        # here (all pure-Python / pip-installable, no browser download needed).
+        run: pip install "fastapi>=0.110.0" "httpx>=0.26.0" "pydantic>=2.6.0" "cryptography>=42.0.0" "python-docx>=1.0.0" "openpyxl>=3.1.0" "python-pptx>=0.6.21" "reportlab>=4.0.0" "markdown>=3.5" "pytest>=8.0" "pytest-asyncio>=0.23"
 
       - name: Run pytest (headless)
         run: pytest tests/ -q

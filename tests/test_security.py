@@ -176,7 +176,7 @@ def test_settings_json_file_not_world_readable_metadata(client, tmp_backend):
     Confirm the file itself can contain the key but the API masks it (already tested).
     This test ensures persisting a key doesn't get reflected back through GET."""
     client.post("/api/settings", json={"apiKey": "sk-ONLY-ON-DISK"})
-    on_disk = json.loads(tmp_backend["settings_file"].read_text())
+    on_disk = json.loads(tmp_backend["settings_file"].read_text(encoding="utf-8"))
     assert on_disk["apiKey"] == "sk-ONLY-ON-DISK"
     api_view = client.get("/api/settings").json()
     assert "sk-ONLY-ON-DISK" not in json.dumps(api_view)

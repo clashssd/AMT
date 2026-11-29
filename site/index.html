@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AMT Chat — локальный ИИ-ассистент для Windows</title>
+  <meta name="description" content="AMT Chat — локальный ИИ-воркспейс для Windows: чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, агенты и MCP, офлайн-голос. Без облака, аккаунта и телеметрии. Open core (MIT).">
+  <link rel="canonical" href="https://clashssd.github.io/AMT/">
+  <link rel="icon" href="/assets/favicon.ico">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AMT Chat — локальный ИИ-ассистент для Windows">
+  <meta property="og:description" content="Чат с любой моделью, генерация медиа, агенты и MCP, офлайн-голос — без облака, аккаунта и телеметрии. Open core (MIT).">
+  <meta property="og:url" content="https://clashssd.github.io/AMT/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/clashssd/AMT/main/.github/assets/social-preview.svg">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AMT Chat — локальный ИИ-ассистент для Windows">
+  <meta name="twitter:description" content="Локальный ИИ-воркспейс: любые модели, MCP, офлайн-голос, генерация медиа. Без облака и телеметрии.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/clashssd/AMT/main/.github/assets/social-preview.svg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AMT Chat",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "DeveloperApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://github.com/clashssd/AMT/blob/main/LICENSE",
+    "softwareVersion": "1.1.48",
+    "url": "https://clashssd.github.io/AMT/",
+    "downloadUrl": "https://github.com/clashssd/AMT/releases/latest",
+    "description": "Локальный ИИ-воркспейс для Windows: чат с любой моделью, генерация медиа и файлов, агенты и MCP, офлайн-голос — без облака, аккаунта и телеметрии."
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Нужен ли API-ключ?", "acceptedAnswer": { "@type": "Answer", "text": "Да, нужен ключ провайдера модели (OpenAI-совместимый) либо запущенная локальная модель (Ollama, LM Studio, llama.cpp). Ключ хранится и шифруется локально, наружу уходит только с аутентификацией." } },
+      { "@type": "Question", "name": "Куда уходят мои данные?", "acceptedAnswer": { "@type": "Answer", "text": "Всё остаётся на вашей машине: бэкенд слушает 127.0.0.1:8000, данных и ключей нет в облаке. В провайдера модели уходит только контекст запроса — это честно и нельзя скрыть." } },
+      { "@type": "Question", "name": "Есть ли Linux/macOS?", "acceptedAnswer": { "@type": "Answer", "text": "Готовый инсталлятор — только Windows. Dev-режим (Electron + Python) может работать и на других ОС, но это не основная цель и не поддерживается официально." } },
+      { "@type": "Question", "name": "Это платно?", "acceptedAnswer": { "@type": "Answer", "text": "Ядро — open core: исходный код под MIT, можно форкать. Платные/проприетарные модули и сервисы (если появятся) — all rights reserved; список уточняется отдельно. Ваши данные и расширения остаются вашими." } },
+      { "@type": "Question", "name": "Почему SmartScreen предупреждает?", "acceptedAnswer": { "@type": "Answer", "text": "Экземпляр не подписан платным кодинг-сертификатом. Нажмите «Подробнее» → «Выполнить в любом случае». Есть portable-копия, которая не проходит через NSIS. Контрольные суммы SHA256 прилагаются." } },
+      { "@type": "Question", "name": "Поддерживается ли MCP?", "acceptedAnswer": { "@type": "Answer", "text": "Да: 4 встроенных пресета (RAG, media, writer, coding) и внешние STDIO/HTTP MCP-серверы. Инструменты MCP по умолчанию требуют подтверждения; env-переменные шифруются Fernet." } }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="AMT Chat">
+        <span>AMT Chat <span class="sub">— локальный ИИ</span></span>
+      </div>
+      <nav class="site-nav">
+        <a href="#возможности">Возможности</a>
+        <a href="#старт">Старт</a>
+        <a href="#архитектура">Архитектура</a>
+        <a href="#безопасность">Безопасность</a>
+        <a href="https://github.com/clashssd/AMT">GitHub</a>
+        <button class="lang-toggle" id="langToggle" type="button">English</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="hero" id="hero">
+      <img class="logo" src="/assets/logo.svg" alt="AMT Chat">
+      <h1>AMT Chat</h1>
+      <p class="tagline">Локальный ИИ-ассистент для Windows</p>
+      <p class="one">Чат с любой OpenAI-совместимой или локальной моделью, генерация медиа и файлов, агенты/скиллы/личности, оркестратор, MCP и офлайн-голос — <b style="color:var(--text)">без облака, аккаунта и телеметрии</b>.</p>
+
+      <div class="badges">
+        <span class="badge">v1.1.48</span>
+        <span class="badge">Open core (MIT)</span>
+        <span class="badge">Windows 10/11</span>
+        <span class="badge">Python 3.12+</span>
+        <span class="badge">58 pytest + 15 node</span>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Скачать для Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub</a>
+      </div>
+    </section>
+
+    <section id="проблема">
+      <div class="section-title">
+        <div class="eyebrow">Проблема</div>
+        <h2>Ваши чаты и ключи не должны лежать на чужом сервере</h2>
+        <p>Большинство ИИ-клиентов обязывают аккаунт и отправляют данные в облако. AMT Chat устроен иначе: бэкенд — локальный FastAPI, фронтенд — vanilla JS без фреймворков, оболочка — Electron. API-ключ и все данные живут только на вашей машине.</p>
+      </div>
+    </section>
+
+    <section id="возможности">
+      <div class="section-title">
+        <div class="eyebrow">Возможности</div>
+        <h2>Что внутри</h2>
+      </div>
+      <div class="feature-grid">
+        <div class="card">
+          <span class="ico">💬</span>
+          <h3>Чат и модели</h3>
+          <ul>
+            <li>Любая OpenAI-совместимая или локальная модель</li>
+            <li>Мульти-ключи с авто-переключением при 429</li>
+            <li>Вставка картинок/скриншотов/файлов — Ctrl+V</li>
+            <li>Markdown-ответы</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🤖</span>
+          <h3>Агенты, скиллы, личности</h3>
+          <ul>
+            <li>Агент = роль + промпт + модель + скиллы</li>
+            <li>Личности — готовый профиль, импорт JSONL</li>
+            <li>Оркестратор: сжатие контекста, контроль дрейфа</li>
+            <li>Лонг-терм память между чатами</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🔌</span>
+          <h3>MCP и инструменты</h3>
+          <ul>
+            <li>4 пресета: RAG, media, writer, coding</li>
+            <li>Внешние STDIO/HTTP MCP-серверы</li>
+            <li>Нативный tool-calling (до 5 итераций)</li>
+            <li>Подтверждения, white list, sandbox-папка</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🎙</span>
+          <h3>Голос и медиа</h3>
+          <ul>
+            <li>Офлайн wake-word + VAD (Vosk)</li>
+            <li>STT локально или в облаке, TTS браузерный</li>
+            <li>Генерация [[GEN:image/video/audio/file]]</li>
+            <li>Встроенный медиа-плеер, скриншоты страниц</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🎨</span>
+          <h3>Кастомизация</h3>
+          <ul>
+            <li>30 готовых тем + редактор</li>
+            <li>Ru/En интерфейс</li>
+            <li>Расширения без перекомпиляции</li>
+            <li>15 slash-команд, 12 хоткеев, JSONL-логи</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🔒</span>
+          <h3>Безопасность</h3>
+          <ul>
+            <li>ИИ не выполняет ничего без разрешения</li>
+            <li>Запись/команды — только подтверждённые</li>
+            <li>Файлы — в выбранной рабочей папке</li>
+            <li>Ключи шифруются локально (DPAPI)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="демо">
+      <div class="section-title">
+        <div class="eyebrow">Демо</div>
+        <h2>Как это выглядит</h2>
+        <p>GIF и скриншоты появятся после съёмки — чеклист в репозитории: <a href="https://github.com/clashssd/AMT/blob/main/.github/assets/SCREENSHOT-CHECKLIST.md">SCREENSHOT-CHECKLIST.md</a>.</p>
+      </div>
+      <div class="shots">
+        <figure class="shot"><div class="shot-ph">demo.gif — скоро</div><figcaption>Демо (10 с): вопрос → tool-call → картинка → смена темы.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-chat.png</div><figcaption>Чат: markdown, код-блок, аватар агента.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-mcp.png</div><figcaption>MCP: 4 пресета, статусы подключений.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-agents.png</div><figcaption>Агенты/скиллы: список и редактор.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="старт">
+      <div class="section-title">
+        <div class="eyebrow">Быстрый старт</div>
+        <h2>Три шага</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Скачайте</h3><p>Инсталлятор из <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Всё уже внутри — Python и Node ставить не нужно.</p></div>
+        <div class="step"><div class="n">02</div><h3>Установите</h3><p>SmartScreen: «Подробнее» → «Выполнить в любом случае» (exe не подписан — это ожидаемо).</p></div>
+        <div class="step"><div class="n">03</div><h3>Подключите</h3><p>Настройки → Подключение: Base URL, ключ, модель. Готово. Или локальная модель через Ollama/LM Studio.</p></div>
+      </div>
+      <div class="note">Требования: Windows 10/11 x64. Для первого запуска нужен API-ключ провайдера модели или запущенная локальная модель.</div>
+    </section>
+
+    <section id="сравнение">
+      <div class="section-title">
+        <div class="eyebrow">Сравнение</div>
+        <h2>AMT Chat vs аналоги</h2>
+        <p>По состоянию на ноябрь 2026. Проверьте актуальность перед цитированием.</p>
+      </div>
+      <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th></th><th>AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
+        <tbody>
+          <tr><th>Открытый код</th><td class="y">MIT (ядро)</td><td class="y">Да</td><td class="n">Нет</td><td class="y">Да</td></tr>
+          <tr><th>Без аккаунта/облака</th><td class="y">Да</td><td class="y">Да</td><td class="y">Да</td><td class="p">self-hosted</td></tr>
+          <tr><th>MCP-серверы</th><td class="y">Да, 4 пресета + внешние</td><td class="p">Частично</td><td class="y">Да</td><td class="y">Да</td></tr>
+          <tr><th>Агенты/скиллы</th><td class="y">Да</td><td class="p">Частично</td><td class="n">Нет</td><td class="p">Частично</td></tr>
+          <tr><th>Офлайн wake-word</th><td class="y">Да</td><td class="n">Нет</td><td class="n">Нет</td><td class="p">Частично</td></tr>
+          <tr><th>Генерация медиа</th><td class="y">Да</td><td class="n">Нет</td><td class="n">Нет</td><td class="y">Да</td></tr>
+          <tr><th>Windows-инсталлятор</th><td class="y">Да</td><td class="y">Да</td><td class="y">Да</td><td class="n">Docker</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="footnote">Таблица — ориентир по ключевым признакам; полные возможности каждого продукта проверяйте по их документации.</p>
+    </section>
+
+    <section id="архитектура">
+      <div class="section-title">
+        <div class="eyebrow">Архитектура</div>
+        <h2>Три процесса, один локальный порт</h2>
+        <p>Renderer не ходит в интернет напрямую к API провайдера — только к своему локальному бэкенду. Бэкенд — единственная точка, которая знает API-ключ.</p>
+      </div>
+      <div class="arch">
+        <img src="/assets/architecture.svg" alt="Схема: Electron main process, FastAPI sidecar на 127.0.0.1:8000, vanilla-JS renderer, MCP-процессы и провайдер модели">
+      </div>
+    </section>
+
+    <section id="расширяемость">
+      <div class="section-title">
+        <div class="eyebrow">Расширяемость</div>
+        <h2>Без перекомпиляции</h2>
+        <p>Создайте папку <code style="font-family:var(--mono);color:var(--text)">extensions/имя/</code> с <code style="font-family:var(--mono);color:var(--text)">manifest.json</code> и опционально <code style="font-family:var(--mono);color:var(--text)">backend.py</code> / <code style="font-family:var(--mono);color:var(--text)">index.js</code> — и перезапустите приложение.</p>
+      </div>
+      <pre><code><span class="k">extensions/my-ext/manifest.json</span>
+{
+  "id": "my-ext",
+  "name": "My extension",
+  "version": "1.0.0",
+  "backend": "backend.py",
+  "frontend": "index.js"
+}
+
+<span class="k"># backend.py</span>
+def init(ctx):
+    ctx.api.register("/my-tool", my_handler)</code></pre>
+      <p class="footnote">Подробности: <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">docs/EXTENSIONS.md</a>.</p>
+    </section>
+
+    <section id="безопасность">
+      <div class="section-title">
+        <div class="eyebrow">Безопасность</div>
+        <h2>Что может ИИ, а что нет</h2>
+        <p>ИИ не выполняет ничего без вашего разрешения. Полная модель — в <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">docs/SECURITY.md</a>.</p>
+      </div>
+      <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>Действие</th><th>Правило</th></tr></thead>
+        <tbody>
+          <tr><th>Чтение файлов</th><td>Только в выбранной рабочей папке</td></tr>
+          <tr><th>Запись / создание папок</th><td>Требуют подтверждения (auto-approve выключен по умолчанию)</td></tr>
+          <tr><th>Запуск команд</th><td>Только из белого списка + подтверждение</td></tr>
+          <tr><th>API-ключи</th><td>Шифруются локально (DPAPI / secrets.bin), наружу — только с аутентификацией</td></tr>
+          <tr><th>Env MCP-серверов</th><td>Шифруются Fernet (mcp_key.key)</td></tr>
+          <tr><th>Аудит</th><td>Всё логируется (JSONL с trace_id)</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="section-title">
+        <div class="eyebrow">Roadmap</div>
+        <h2>Что дальше</h2>
+      </div>
+      <div class="roadmap">
+        <div class="rm"><div class="lbl">Сейчас</div><ul><li>Голос, медиа, MCP, оркестратор</li><li>30 тем + редактор</li><li>Автообновление (latest.yml)</li></ul></div>
+        <div class="rm"><div class="lbl">Дальше</div><ul><li>Режим demo без ключа</li><li>Linux/macOS dev-режим</li><li>Пакетные менеджеры (winget/scoop)</li></ul></div>
+        <div class="rm"><div class="lbl">Идеи</div><ul><li>Платные/проприетарные модули (open core)</li><li>Кастомный домен + аналитика без cookie</li></ul></div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="section-title">
+        <div class="eyebrow">FAQ</div>
+        <h2>Частые вопросы</h2>
+      </div>
+      <div class="faq">
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Нужен ли API-ключ? <span class="pm">+</span></button><div class="faq-a">Да, нужен ключ провайдера модели (OpenAI-совместимый) либо запущенная локальная модель (Ollama, LM Studio, llama.cpp). Ключ хранится и шифруется локально.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Куда уходят мои данные? <span class="pm">+</span></button><div class="faq-a">Всё остаётся на вашей машине: бэкенд слушает 127.0.0.1:8000. В провайдера модели уходит только контекст запроса — это честно и нельзя скрыть.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Есть ли Linux/macOS? <span class="pm">+</span></button><div class="faq-a">Готовый инсталлятор — только Windows. Dev-режим может работать и на других ОС, но официально не поддерживается.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Это платно? <span class="pm">+</span></button><div class="faq-a">Ядро — open core (MIT). Платные/проприетарные модули (если появятся) — all rights reserved; список уточняется. Ваши данные и расширения остаются вашими.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Почему SmartScreen предупреждает? <span class="pm">+</span></button><div class="faq-a">Экземпляр не подписан платным кодинг-сертификатом: «Подробнее» → «Выполнить в любом случае». Есть portable-копия. SHA256 прилагаются.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Поддерживается ли MCP? <span class="pm">+</span></button><div class="faq-a">Да: 4 встроенных пресета (RAG, media, writer, coding) и внешние STDIO/HTTP MCP-серверы. Инструменты MCP по умолчанию требуют подтверждения.</div></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="col">
+          <h4>AMT Chat</h4>
+          <a href="https://github.com/clashssd/AMT">GitHub</a>
+          <a href="https://github.com/clashssd/AMT/releases/latest">Releases</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/INDEX.md">Документация</a>
+        </div>
+        <div class="col">
+          <h4>Документы</h4>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/ARCHITECTURE.md">Архитектура</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">Безопасность</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">Расширения</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/CONTRIBUTING.md">Вклад</a>
+        </div>
+        <div class="col">
+          <h4>Лицензия</h4>
+          <a href="https://github.com/clashssd/AMT/blob/main/LICENSE">Open core (MIT | Proprietary)</a>
+        </div>
+      </div>
+      <p class="license-note">Ядро — MIT. Платные/проприетарные модули — All Rights Reserved (clashssd). Ваши данные и расширения — ваши. © 2026 clashssd</p>
+    </div>
+  </footer>
+
+  <script src="/js/site.js"></script>
+</body>
+</html>

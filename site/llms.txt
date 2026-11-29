@@ -1,0 +1,25 @@
+# AMT Chat
+
+Local-first AI workspace for Windows. Chat with any OpenAI-compatible or local
+model, generate media and files, build agents/skills/personas, use MCP presets
+and external MCP servers, offline voice (Vosk wake-word), and safe tool-calling
+with confirmations. No cloud, no account, no telemetry. Open core (MIT core).
+
+- Docs index: https://github.com/clashssd/AMT/blob/main/docs/INDEX.md
+- Architecture: https://github.com/clashssd/AMT/blob/main/docs/ARCHITECTURE.md
+- Security: https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md
+- Extensions: https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md
+- Contributing: https://github.com/clashssd/AMT/blob/main/docs/CONTRIBUTING.md
+- Build: https://github.com/clashssd/AMT/blob/main/docs/BUILD.md
+- Setup: https://github.com/clashssd/AMT/blob/main/docs/SETUP.md
+- Commands: https://github.com/clashssd/AMT/blob/main/docs/COMMANDS_SYSTEM_DETAILED.md
+- License (open core): https://github.com/clashssd/AMT/blob/main/LICENSE
+- Downloads: https://github.com/clashssd/AMT/releases/latest
+
+## Key facts
+- Version: 1.1.48
+- Stack: Electron 45 + FastAPI (Python 3.12+) + vanilla JS (no framework)
+- Platform: Windows 10/11 (installer); dev mode on other OSes
+- 30 themes, 4 MCP presets (RAG, media, writer, coding), 15 slash commands
+- Tests: 58 pytest + 15 node
+- License: open core — MIT core, paid/proprietary modules all rights reserved

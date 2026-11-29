@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AMT Chat — local AI assistant for Windows</title>
+  <meta name="description" content="AMT Chat is a local-first AI workspace for Windows: chat with any OpenAI-compatible or local model, generate media & files, build agents and MCP tools, offline voice. No cloud, no account, no telemetry. Open core (MIT).">
+  <link rel="canonical" href="https://clashssd.github.io/AMT/en/">
+  <link rel="icon" href="/assets/favicon.ico">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AMT Chat — local AI assistant for Windows">
+  <meta property="og:description" content="Chat with any model, generate media, build agents & MCP tools, offline voice — no cloud, account, or telemetry. Open core (MIT).">
+  <meta property="og:url" content="https://clashssd.github.io/AMT/en/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/clashssd/AMT/main/.github/assets/social-preview.svg">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AMT Chat — local AI assistant for Windows">
+  <meta name="twitter:description" content="Local AI workspace: any model, MCP, offline voice, media generation. No cloud, no telemetry.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/clashssd/AMT/main/.github/assets/social-preview.svg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AMT Chat",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "DeveloperApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://github.com/clashssd/AMT/blob/main/LICENSE",
+    "softwareVersion": "1.1.48",
+    "url": "https://clashssd.github.io/AMT/en/",
+    "downloadUrl": "https://github.com/clashssd/AMT/releases/latest",
+    "description": "A local-first AI workspace for Windows: chat with any model, generate media & files, agents & MCP, offline voice — no cloud, no account, no telemetry."
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "Do I need an API key?", "acceptedAnswer": { "@type": "Answer", "text": "Yes — a model provider key (OpenAI-compatible) or a running local model (Ollama, LM Studio, llama.cpp). The key is stored and encrypted locally; it only leaves the machine with authentication." } },
+      { "@type": "Question", "name": "Where do my data go?", "acceptedAnswer": { "@type": "Answer", "text": "Everything stays on your machine: the backend listens on 127.0.0.1:8000, and no data or keys live in the cloud. Only the request context goes to your chosen model provider — that is honest and cannot be hidden." } },
+      { "@type": "Question", "name": "Is there Linux/macOS?", "acceptedAnswer": { "@type": "Answer", "text": "The ready installer is Windows-only. The dev mode (Electron + Python) can run on other OSes, but that is not the primary goal and is not officially supported." } },
+      { "@type": "Question", "name": "Is it paid?", "acceptedAnswer": { "@type": "Answer", "text": "The core is open core: source code under MIT, forkable. Paid/proprietary modules & services (if any) are all rights reserved; the list is clarified separately. Your data and extensions stay yours." } },
+      { "@type": "Question", "name": "Why does SmartScreen warn?", "acceptedAnswer": { "@type": "Answer", "text": "The exe is not signed with a paid code-signing certificate. Click More info → Run anyway. A portable copy bypasses NSIS. SHA256 checksums are provided." } },
+      { "@type": "Question", "name": "Does it support MCP?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: 4 built-in presets (RAG, media, writer, coding) plus external STDIO/HTTP MCP servers. MCP tools require confirmation by default; env vars are Fernet-encrypted." } }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="AMT Chat">
+        <span>AMT Chat <span class="sub">— local AI</span></span>
+      </div>
+      <nav class="site-nav">
+        <a href="#features">Features</a>
+        <a href="#start">Start</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#security">Security</a>
+        <a href="https://github.com/clashssd/AMT">GitHub</a>
+        <button class="lang-toggle" id="langToggle" type="button">Русский</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="hero" id="hero">
+      <img class="logo" src="/assets/logo.svg" alt="AMT Chat">
+      <h1>AMT Chat</h1>
+      <p class="tagline">Local AI assistant for Windows</p>
+      <p class="one">Chat with any OpenAI-compatible or local model, generate media & files, build agents/skills/personas, an orchestrator, MCP and offline voice — <b style="color:var(--text)">no cloud, no account, no telemetry</b>.</p>
+
+      <div class="badges">
+        <span class="badge">v1.1.48</span>
+        <span class="badge">Open core (MIT)</span>
+        <span class="badge">Windows 10/11</span>
+        <span class="badge">Python 3.12+</span>
+        <span class="badge">58 pytest + 15 node</span>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/clashssd/AMT/releases/latest">Download for Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/clashssd/AMT">GitHub</a>
+      </div>
+    </section>
+
+    <section id="problem">
+      <div class="section-title">
+        <div class="eyebrow">The problem</div>
+        <h2>Your chats and keys should not live on someone else's server</h2>
+        <p>Most AI clients force an account and ship your data to the cloud. AMT Chat is different: a local FastAPI backend, a vanilla-JS frontend (no framework), and an Electron shell. Your API key and all data stay on your machine.</p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="section-title">
+        <div class="eyebrow">Features</div>
+        <h2>What's inside</h2>
+      </div>
+      <div class="feature-grid">
+        <div class="card">
+          <span class="ico">💬</span>
+          <h3>Chat & models</h3>
+          <ul>
+            <li>Any OpenAI-compatible or local model</li>
+            <li>Multi-key with auto-failover on 429</li>
+            <li>Paste images/screenshots/files — Ctrl+V</li>
+            <li>Markdown responses</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🤖</span>
+          <h3>Agents, skills, personas</h3>
+          <ul>
+            <li>Agent = role + prompt + model + skills</li>
+            <li>Personas — ready profile, JSONL import</li>
+            <li>Orchestrator: context compression, drift control</li>
+            <li>Long-term memory across chats</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🔌</span>
+          <h3>MCP & tools</h3>
+          <ul>
+            <li>4 presets: RAG, media, writer, coding</li>
+            <li>External STDIO/HTTP MCP servers</li>
+            <li>Native tool-calling (up to 5 iterations)</li>
+            <li>Confirmations, whitelist, sandbox folder</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🎙</span>
+          <h3>Voice & media</h3>
+          <ul>
+            <li>Offline wake-word + VAD (Vosk)</li>
+            <li>Local or cloud STT, browser TTS</li>
+            <li>Generate [[GEN:image/video/audio/file]]</li>
+            <li>Built-in media player, page screenshots</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🎨</span>
+          <h3>Customization</h3>
+          <ul>
+            <li>30 ready themes + editor</li>
+            <li>Ru/En interface</li>
+            <li>Extensions without recompiling</li>
+            <li>15 slash commands, 12 hotkeys, JSONL logs</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="ico">🔒</span>
+          <h3>Security</h3>
+          <ul>
+            <li>The AI does nothing without your approval</li>
+            <li>Writes/commands are confirmed</li>
+            <li>Files stay in the chosen working folder</li>
+            <li>Keys encrypted locally (DPAPI)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="section-title">
+        <div class="eyebrow">Demo</div>
+        <h2>How it looks</h2>
+        <p>The GIF and screenshots will appear after filming — checklist in the repo: <a href="https://github.com/clashssd/AMT/blob/main/.github/assets/SCREENSHOT-CHECKLIST.md">SCREENSHOT-CHECKLIST.md</a>.</p>
+      </div>
+      <div class="shots">
+        <figure class="shot"><div class="shot-ph">demo.gif — soon</div><figcaption>Demo (10s): question → tool-call → image → theme switch.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-chat.png</div><figcaption>Chat: markdown, code block, agent avatar.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-mcp.png</div><figcaption>MCP: 4 presets, connection statuses.</figcaption></figure>
+        <figure class="shot"><div class="shot-ph">shot-agents.png</div><figcaption>Agents/skills: list and editor.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="section-title">
+        <div class="eyebrow">Quick start</div>
+        <h2>Three steps</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Download</h3><p>Grab the installer from <a href="https://github.com/clashssd/AMT/releases/latest">GitHub Releases</a>. Everything is bundled — no Python or Node to install.</p></div>
+        <div class="step"><div class="n">02</div><h3>Install</h3><p>SmartScreen: More info → Run anyway (the exe is unsigned — expected).</p></div>
+        <div class="step"><div class="n">03</div><h3>Connect</h3><p>Settings → Connection: Base URL, key, model. Done. Or a local model via Ollama/LM Studio.</p></div>
+      </div>
+      <div class="note">Requirements: Windows 10/11 x64. A model provider key or a running local model is needed for first use.</div>
+    </section>
+
+    <section id="comparison">
+      <div class="section-title">
+        <div class="eyebrow">Comparison</div>
+        <h2>AMT Chat vs similar tools</h2>
+        <p>As of November 2026. Verify before quoting.</p>
+      </div>
+      <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th></th><th>AMT Chat</th><th>Jan</th><th>LM Studio</th><th>Open WebUI</th></tr></thead>
+        <tbody>
+          <tr><th>Open source</th><td class="y">MIT (core)</td><td class="y">Yes</td><td class="n">No</td><td class="y">Yes</td></tr>
+          <tr><th>No account/cloud</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="p">self-hosted</td></tr>
+          <tr><th>MCP servers</th><td class="y">Yes, 4 presets + external</td><td class="p">Partial</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          <tr><th>Agents/skills</th><td class="y">Yes</td><td class="p">Partial</td><td class="n">No</td><td class="p">Partial</td></tr>
+          <tr><th>Offline wake-word</th><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="p">Partial</td></tr>
+          <tr><th>Media generation</th><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+          <tr><th>Windows installer</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">Docker</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="footnote">A reference of key traits; check each product's docs for full capabilities.</p>
+    </section>
+
+    <section id="architecture">
+      <div class="section-title">
+        <div class="eyebrow">Architecture</div>
+        <h2>Three processes, one local port</h2>
+        <p>The renderer never talks to the model provider's internet API directly — only to its local backend. The backend is the only place that knows the API key.</p>
+      </div>
+      <div class="arch">
+        <img src="/assets/architecture.svg" alt="Diagram: Electron main process, FastAPI sidecar on 127.0.0.1:8000, vanilla-JS renderer, MCP processes and model provider">
+      </div>
+    </section>
+
+    <section id="extensibility">
+      <div class="section-title">
+        <div class="eyebrow">Extensibility</div>
+        <h2>No recompilation</h2>
+        <p>Create a folder <code style="font-family:var(--mono);color:var(--text)">extensions/name/</code> with a <code style="font-family:var(--mono);color:var(--text)">manifest.json</code> and optionally <code style="font-family:var(--mono);color:var(--text)">backend.py</code> / <code style="font-family:var(--mono);color:var(--text)">index.js</code>, then restart the app.</p>
+      </div>
+      <pre><code><span class="k">extensions/my-ext/manifest.json</span>
+{
+  "id": "my-ext",
+  "name": "My extension",
+  "version": "1.0.0",
+  "backend": "backend.py",
+  "frontend": "index.js"
+}
+
+<span class="k"># backend.py</span>
+def init(ctx):
+    ctx.api.register("/my-tool", my_handler)</code></pre>
+      <p class="footnote">Details: <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">docs/EXTENSIONS.md</a>.</p>
+    </section>
+
+    <section id="security">
+      <div class="section-title">
+        <div class="eyebrow">Security</div>
+        <h2>What the AI can and cannot do</h2>
+        <p>The AI does nothing without your permission. Full model — <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">docs/SECURITY.md</a>.</p>
+      </div>
+      <div class="table-wrap">
+      <table class="cmp">
+        <thead><tr><th>Action</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><th>File read</th><td>Only inside the chosen working folder</td></tr>
+          <tr><th>Write / create folders</th><td>Require confirmation (auto-approve off by default)</td></tr>
+          <tr><th>Run commands</th><td>Whitelist only + confirmation</td></tr>
+          <tr><th>API keys</th><td>Encrypted locally (DPAPI / secrets.bin); leave the machine only with auth</td></tr>
+          <tr><th>MCP env vars</th><td>Fernet-encrypted (mcp_key.key)</td></tr>
+          <tr><th>Audit</th><td>Everything is logged (JSONL with trace_id)</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="section-title">
+        <div class="eyebrow">Roadmap</div>
+        <h2>What's next</h2>
+      </div>
+      <div class="roadmap">
+        <div class="rm"><div class="lbl">Now</div><ul><li>Voice, media, MCP, orchestrator</li><li>30 themes + editor</li><li>Auto-update (latest.yml)</li></ul></div>
+        <div class="rm"><div class="lbl">Next</div><ul><li>Demo mode without a key</li><li>Linux/macOS dev mode</li><li>Package managers (winget/scoop)</li></ul></div>
+        <div class="rm"><div class="lbl">Ideas</div><ul><li>Paid/proprietary modules (open core)</li><li>Custom domain + cookieless analytics</li></ul></div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="section-title">
+        <div class="eyebrow">FAQ</div>
+        <h2>Frequently asked</h2>
+      </div>
+      <div class="faq">
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Do I need an API key? <span class="pm">+</span></button><div class="faq-a">Yes — a model provider key (OpenAI-compatible) or a running local model (Ollama, LM Studio, llama.cpp). The key is stored and encrypted locally.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Where do my data go? <span class="pm">+</span></button><div class="faq-a">Everything stays on your machine: the backend listens on 127.0.0.1:8000. Only the request context goes to your chosen model provider.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Is there Linux/macOS? <span class="pm">+</span></button><div class="faq-a">The ready installer is Windows-only. Dev mode can run on other OSes but is not officially supported.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Is it paid? <span class="pm">+</span></button><div class="faq-a">The core is open core (MIT). Paid/proprietary modules (if any) are all rights reserved; the list is clarified. Your data and extensions stay yours.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Why does SmartScreen warn? <span class="pm">+</span></button><div class="faq-a">The exe is not signed with a paid code-signing certificate: More info → Run anyway. A portable copy exists. SHA256 provided.</div></div>
+        <div class="faq-item"><button class="faq-q" aria-expanded="false">Does it support MCP? <span class="pm">+</span></button><div class="faq-a">Yes: 4 built-in presets (RAG, media, writer, coding) plus external STDIO/HTTP MCP servers. MCP tools require confirmation by default.</div></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="col">
+          <h4>AMT Chat</h4>
+          <a href="https://github.com/clashssd/AMT">GitHub</a>
+          <a href="https://github.com/clashssd/AMT/releases/latest">Releases</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/INDEX.md">Documentation</a>
+        </div>
+        <div class="col">
+          <h4>Docs</h4>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/SECURITY.md">Security</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/EXTENSIONS.md">Extensions</a>
+          <a href="https://github.com/clashssd/AMT/blob/main/docs/CONTRIBUTING.md">Contributing</a>
+        </div>
+        <div class="col">
+          <h4>License</h4>
+          <a href="https://github.com/clashssd/AMT/blob/main/LICENSE">Open core (MIT | Proprietary)</a>
+        </div>
+      </div>
+      <p class="license-note">Core — MIT. Paid/proprietary modules — All Rights Reserved (clashssd). Your data and extensions are yours. © 2026 clashssd</p>
+    </div>
+  </footer>
+
+  <script src="/js/site.js"></script>
+</body>
+</html>

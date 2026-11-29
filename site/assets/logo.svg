@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="AMT Chat">
+  <defs>
+    <linearGradient id="amt-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0f1a"/>
+      <stop offset="100%" stop-color="#1a2340"/>
+    </linearGradient>
+    <linearGradient id="amt-robot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d6e0ee"/>
+      <stop offset="100%" stop-color="#a8b6cd"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Circular badge -->
+  <circle cx="128" cy="128" r="124" fill="url(#amt-bg)" stroke="#8b86c9" stroke-width="6"/>
+
+  <!-- Robot head -->
+  <ellipse cx="128" cy="104" rx="72" ry="58" fill="url(#amt-robot)"/>
+  <!-- side ear nubs -->
+  <circle cx="48"  cy="104" r="12" fill="#8b86c9"/>
+  <circle cx="208" cy="104" r="12" fill="#8b86c9"/>
+  <!-- eyes -->
+  <circle cx="102" cy="98" r="20" fill="#0a0f1a"/>
+  <circle cx="154" cy="98" r="20" fill="#0a0f1a"/>
+  <circle cx="96"  cy="92"  r="5" fill="#ebf0ff"/>
+  <circle cx="148" cy="92"  r="5" fill="#ebf0ff"/>
+  <!-- antenna -->
+  <line x1="128" y1="44" x2="128" y2="28" stroke="#8b86c9" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="128" cy="26" r="6" fill="#8b86c9"/>
+
+  <!-- "AMT" wordmark -->
+  <text x="128" y="224" text-anchor="middle"
+        font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
+        font-weight="800" font-size="36" letter-spacing="6"
+        fill="#aba5c9">AMT</text>
+</svg>

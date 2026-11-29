@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="100%" role="img" aria-label="Архитектура AMT Chat: три процесса, один локальный порт" font-family="system-ui, 'Segoe UI', Inter, sans-serif">
+  <!-- bg -->
+  <rect x="0" y="0" width="1200" height="540" fill="#05050a"/>
+  <rect x="0" y="0" width="1200" height="540" fill="none" stroke="#11131a" stroke-width="1"/>
+
+  <!-- title -->
+  <text x="40" y="52" font-size="26" font-weight="700" fill="#d0d0d0">Три процесса · один localhost</text>
+  <text x="40" y="80" font-size="15" fill="#8a8a9a">Весь трафик остаётся на вашей машине: renderer не ходит в интернет напрямую к API провайдера.</text>
+
+  <!-- LANDEMARKS: three process cards -->
+  <!-- Card 1: Electron -->
+  <g>
+    <rect x="60" y="130" width="330" height="150" rx="18" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+    <circle cx="92" cy="162" r="10" fill="#8b86c9"/>
+    <text x="112" y="168" font-size="17" font-weight="600" fill="#d0d0d0">Electron (main.js)</text>
+    <text x="84" y="200" font-size="13.5" fill="#8a8a9a">Frameless-окно, запуск/остановка sidecar,</text>
+    <text x="84" y="220" font-size="13.5" fill="#8a8a9a">IPC + preload, шифрование ключей (DPAPI).</text>
+    <text x="84" y="252" font-size="12" fill="#8b86c9">оболочка — без логики</text>
+  </g>
+
+  <!-- Card 2: FastAPI sidecar (center, emphasized) -->
+  <g>
+    <rect x="435" y="110" width="330" height="190" rx="18" fill="#11131a" stroke="#8b86c9" stroke-width="2"/>
+    <circle cx="467" cy="142" r="10" fill="#8b86c9"/>
+    <text x="487" y="148" font-size="17" font-weight="600" fill="#d0d0d0">FastAPI sidecar</text>
+    <text x="459" y="180" font-size="13.5" fill="#8a8a9a">backend/main.py (uvicorn)</text>
+    <text x="459" y="200" font-size="13.5" fill="#8a8a9a">REST + WebSocket, раздаёт frontend/</text>
+    <text x="459" y="220" font-size="13.5" fill="#8a8a9a">через StaticFiles.</text>
+    <rect x="459" y="244" width="282" height="34" rx="8" fill="#05050a" stroke="#8b86c9" stroke-width="1"/>
+    <text x="473" y="266" font-size="13" font-family="ui-monospace, Consolas, monospace" fill="#8b86c9">127.0.0.1:8000</text>
+    <text x="731" y="266" font-size="12" fill="#8a8a9a">local only</text>
+  </g>
+
+  <!-- Card 3: Renderer -->
+  <g>
+    <rect x="810" y="130" width="330" height="150" rx="18" fill="#11131a" stroke="#8b86c9" stroke-width="1.5"/>
+    <circle cx="842" cy="162" r="10" fill="#8b86c9"/>
+    <text x="862" y="168" font-size="17" font-weight="600" fill="#d0d0d0">Renderer (vanilla JS)</text>
+    <text x="834" y="200" font-size="13.5" fill="#8a8a9a">frontend/ — без фреймворков.</text>
+    <text x="834" y="220" font-size="13.5" fill="#8a8a9a">fetch (REST) + WebSocket к бэкенду.</text>
+    <text x="834" y="252" font-size="12" fill="#8b86c9">UI = SPA home.html</text>
+  </g>
+
+  <!-- Arrows -->
+  <!-- Electron -> sidecar -->
+  <line x1="390" y1="205" x2="435" y2="205" stroke="#8b86c9" stroke-width="2"/>
+  <polygon points="435,205 427,200 427,210" fill="#8b86c9"/>
+  <text x="350" y="196" font-size="11.5" fill="#8a8a9a">spawn</text>
+  <!-- sidecar -> renderer (HTTP/WS) -->
+  <line x1="765" y1="205" x2="810" y2="205" stroke="#8b86c9" stroke-width="2"/>
+  <polygon points="810,205 802,200 802,210" fill="#8b86c9"/>
+  <text x="768" y="196" font-size="11.5" fill="#8a8a9a">HTTP/WS</text>
+
+  <!-- MCP sidecars row -->
+  <g>
+    <rect x="435" y="360" width="330" height="60" rx="14" fill="#05050a" stroke="#11131a" stroke-width="1.5"/>
+    <text x="459" y="388" font-size="14" font-weight="600" fill="#d0d0d0">MCP-процессы и провайдеры</text>
+    <text x="459" y="408" font-size="12.5" fill="#8a8a9a">4 пресета: RAG · media · writer · coding (+ внешние STDIO/HTTP)</text>
+  </g>
+  <!-- sidecar down to MCP -->
+  <line x1="600" y1="300" x2="600" y2="360" stroke="#8b86c9" stroke-width="2"/>
+  <polygon points="600,360 595,352 605,352" fill="#8b86c9"/>
+  <text x="612" y="336" font-size="11.5" fill="#8a8a9a">AMT_BACKEND_MODE</text>
+
+  <!-- provider (external, dashed) -->
+  <g>
+    <rect x="810" y="360" width="330" height="60" rx="14" fill="#05050a" stroke="#8a8a9a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="834" y="388" font-size="14" font-weight="600" fill="#d0d0d0">Провайдер модели / файлы</text>
+    <text x="834" y="408" font-size="12.5" fill="#8a8a9a">OpenAI-совместимый или локальная модель</text>
+  </g>
+  <line x1="765" y1="390" x2="810" y2="390" stroke="#8a8a9a" stroke-width="2" stroke-dasharray="5 4"/>
+
+  <!-- footer motif: terminal prompt + cursor -->
+  <text x="40" y="470" font-size="12.5" font-family="ui-monospace, Consolas, monospace" fill="#8b86c9">&gt;_ </text>
+  <text x="86" y="470" font-size="12.5" fill="#8a8a9a">всё на 127.0.0.1 — бэкенд знает API-ключ, наружу он уходит только с аутентификацией</text>
+
+  <!-- bottom note -->
+  <text x="40" y="510" font-size="11.5" fill="#8a8a9a">Расширения в extensions/ (manifest.json + init(ctx)) — без перекомпиляции. Данные: %APPDATA%\AMT Chat\</text>
+</svg>

@@ -2461,6 +2461,46 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                 })().then(() => {
                     // Перерисовываем с медиа-URL (видео/фото/аудио)
                     renderMediaInText(contentEl, currentFullText);
+                    // renderMediaInText делает container.innerHTML='' — стирает медиа-карточки
+                    // из tool_call_result. Перерисовываем их из lastAssistantMedia.
+                    if (lastAssistantMedia.length) {
+                        lastAssistantMedia.forEach(item => {
+                            if (!item || !item.data) return;
+                            const mwrap = document.createElement('div');
+                            mwrap.className = 'tool-result-media';
+                            const kind = item.kind || '';
+                            const dataStr = item.data;
+                            if (kind === 'image') {
+                                const isRemoteOrDataURI = dataStr.startsWith('http://') || dataStr.startsWith('https://') || dataStr.startsWith('data:');
+                                const src = isRemoteOrDataURI ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+                                const imgEl = document.createElement('img');
+                                imgEl.src = src;
+                                imgEl.alt = 'Сгенерировано';
+                                imgEl.style.cssText = 'max-width:100%;border-radius:8px;cursor:pointer';
+                                imgEl.addEventListener('click', () => { if (window.openMediaOverlay) window.openMediaOverlay('image', src); });
+                                imgEl.addEventListener('error', function() {
+                                    this.remove();
+                                    const a = document.createElement('a');
+                                    a.href = src; a.target = '_blank'; a.textContent = '🖼️ Открыть картинку (ссылка)';
+                                    mwrap.appendChild(a);
+                                }, { once: true });
+                                mwrap.appendChild(imgEl);
+                                addMediaOpenBtn(mwrap, '🔍 Открыть', () => { if (window.openMediaOverlay && src) window.openMediaOverlay('image', src); });
+                            } else if (kind === 'audio') {
+                                const isRemote = dataStr.startsWith('http://') || dataStr.startsWith('https:');
+                                const src = isRemote ? dataStr : `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+                                mwrap.innerHTML = `<audio controls src="${src}" style="max-width:100%"></audio>`;
+                            } else if (kind === 'video') {
+                                mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
+                            } else if (kind === 'file') {
+                                const a = document.createElement('a');
+                                a.href = `${API_BASE}/api/files/${encodeURIComponent(dataStr)}`;
+                                a.textContent = 'Скачать файл'; a.download = ''; a.target = '_blank';
+                                mwrap.appendChild(a);
+                            }
+                            contentEl.appendChild(mwrap);
+                        });
+                    }
                     // Превращаем YouTube/Twitch ссылки в кликабельные карточки
                     enhanceStreamCards(el);
                     currentWs.close();

@@ -9,7 +9,14 @@
 
 ---
 
-## 1.1.39 — текущий (2026-11-29)
+## 1.1.40 — текущий (2026-11-29)
+
+Markdown-картинки с bare filename + i2i через референс:
+
+- **Markdown `![](bare.png)` не рендерился:** LLM писал `![]розовая шапка](90cc2c2639ed_gen_image.jpg)` — regex `markdownToHtml` требовал `https://` или `/`-префикс, bare filename не парсился → видно голый текст. Теперь regex парсит bare media-filenames (`.png/.jpg/.mp4/.mp3` и т.д.) и преобразует в `/api/files/<имя>` — картинка/видео/аудио рендерятся как карточки.
+- **i2i (image-to-image):** backend уже инжектит `ref_image_b64` из attachments (`_clean_ref_base64`, main.py line 1858) — если LLM вызывает `generate_image` без `ref`, бэкенд автоматически подставляет b64 первого image-вложения. System-prompt блок `[МЕДИА-ИНСТРУМЕНТЫ]` напоминает LLM про `ref_image_b64` для i2i.
+
+## 1.1.39 — (2026-11-29)
 
 Медиа-файлы сохраняются на диск, LLM принуждён вызывать tools:
 

@@ -1760,7 +1760,28 @@ function markdownToHtml(text) {
     //     Это критично для [[SCREENSHOT:url]] — бэкенд заменяет токен на
     //     ![скриншот](/api/screenshots/<stored>) и фронтенд должен отрендерить
     //     как <img>, а не как текст «![скриншот](...)».
-    s = s.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, '<img src="$2" alt="$1" class="md-img" style="max-width:480px;border-radius:8px;margin:4px 0;" onerror="this.remove()">');
+    // 9b) Markdown images ![text](src) → <img>
+    //     Поддерживает: http(s) URL, /relative-path, bare filename (→ /api/files/<name>),
+    //     и media filenames (→ video/audio card).
+    s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (m, alt, src) => {
+        let finalSrc = src;
+        const isHttp = /^https?:\/\//.test(src);
+        const isAbs = /^\//.test(src);
+        const isMedia = /\.(mp4|webm|mov|m4v|mkv|mp3|wav|ogg|m4a|flac|aac|png|jpe?g|gif|webp|bmp)$/i.test(src);
+        if (!isHttp && !isAbs && isMedia) {
+            finalSrc = API_BASE + '/api/files/' + encodeURIComponent(src);
+        }
+        if (!isHttp && !isAbs && /\.(png|jpe?g|gif|webp|bmp)$/i.test(src)) {
+            return '<img src="' + finalSrc + '" alt="' + alt + '" class="md-img" style="max-width:480px;border-radius:8px;margin:4px 0;" onerror="this.remove()">';
+        }
+        if (!isHttp && !isAbs && /\.(mp4|webm|mov|m4v|mkv)$/i.test(src)) {
+            return '<video src="' + finalSrc + '" controls style="max-width:480px;border-radius:8px;margin:4px 0;"></video>';
+        }
+        if (!isHttp && !isAbs && /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(src)) {
+            return '<audio src="' + finalSrc + '" controls style="max-width:300px;margin:4px 0;"></audio>';
+        }
+        return '<a href="' + finalSrc + '" target="_blank" rel="noopener">' + alt + '</a>';
+    });
     // 10) Auto-link plain URLs (не внутри <pre>/<code>)
     s = s.replace(/(^|[\s])(https?:\/\/[^\s<>"']+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
     // 11) Line breaks — только ВНЕ block-элементов.

@@ -1,8 +1,17 @@
 {
-  "version": "1.1.39",
+  "version": "1.1.40",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.40",
+      "date": "2026-11-29",
+      "title": "Markdown-картинки с bare filename рендерятся + i2i через референс",
+      "changes": [
+        "Баг (markdown ![](bare.png)): LLM писал ![]розовая шапка](90cc2c2639ed_gen_image.jpg) — regex markdownToHtml требовал https:// или /-префикс, bare filename не парсился → видно голый текст. Теперь regex парсит bare media-filenames и преобразует в /api/files/<имя> — картинка/видео/аудио рендерятся как карточки.",
+        "i2i (image-to-image): backend уже инжектит ref_image_b64 из attachments (line 1858 _clean_ref_base64) — если LLM вызывает generate_image без ref, бэкенд автоматически подставляет b64 первого image-вложения. System-prompt блок [МЕДИА-ИНСТРУМЕНТЫ] напоминает LLM про ref_image_b64 для i2i."
+      ]
+    },
     {
       "version": "1.1.39",
       "date": "2026-11-29",

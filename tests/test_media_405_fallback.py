@@ -1,4 +1,4 @@
-"""Regression tests for smart 405 auto-fallback + no_model fixes (1.1.27)."""
+"""Regression tests for smart 405/404 auto-fallback + no_model fixes (1.1.27)."""
 import base64
 import json
 import os
@@ -110,24 +110,28 @@ def test_405_fallback_audio_get_url(tmp_path, monkeypatch):
     assert out["mime"] == "audio/mpeg"
 
 
-def test_non_405_does_not_trigger_fallback(tmp_path, monkeypatch):
-    """A 404 error should NOT trigger the GET fallback (only 405 does)."""
+def test_404_also_triggers_get_fallback(tmp_path, monkeypatch):
+    """A 404 from POST /images/generations (e.g. Pollinations 'nothing here')
+    should trigger the GET /image/{prompt} fallback — same as 405."""
+    _b = _png_bytes()
     calls = {"get": 0}
     class _FakeClient:
         def __init__(self, **kw): pass
         def __enter__(self): return self
         def __exit__(self, *a): pass
         def post(self, url, **kw):
-            return _make_resp(404, text="model not found")
+            return _make_resp(404, json_body={"success": False, "error": {"message": "Oh no, there's nothing here.", "code": "NOT_FOUND"}},
+                               text="404 NOT_FOUND", headers={"Content-Type": "application/json"})
         def get(self, url, **kw):
             calls["get"] += 1
-            return _make_resp(200, content=b"")
+            assert "/image/" in url, f"expected GET /image/ URL, got {url}"
+            return _make_resp(200, content=_b, headers={"Content-Type": "image/png"})
 
     monkeypatch.setattr(media, "_client", lambda *a, **kw: _FakeClient())
-    out = media.generate_image("https://api.openai.com", "sk-test", "gpt-image-1",
+    out = media.generate_image("https://gen.pollinations.ai", "sk-test", "flux",
                                 "a cat")
-    assert out["ok"] is False
-    assert calls["get"] == 0, "GET fallback should NOT fire on 404"
+    assert out["ok"] is True, f"404 should trigger GET fallback, got {out}"
+    assert calls["get"] >= 1, "GET fallback should fire on 404"
 
 
 # ---------------------------------------------------------------------------

@@ -1,8 +1,18 @@
 {
-  "version": "1.1.27",
+  "version": "1.1.28",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.28",
+      "date": "2026-11-29",
+      "title": "Расширение автопереключения: 404 тоже переключает на GET-метод (Pollinations-совместимо)",
+      "changes": [
+        "Умное автопереключение (GET-метод) теперь срабатывает не только при 405 METHOD_NOT_ALLOWED, но и при 404 NOT_FOUND. Некоторые провайдеры (например, Pollinations для hosted-моделей вроде flux) возвращают 404 'Oh no, there's nothing here' вместо 405 при POST /v1/images/generations.",
+        "Решение остаётся provider-neutral: срабатывает по коду ответа (405/404 → GET /image/{prompt}, GET /video/{prompt}, GET /audio/{text}), без хардкода имён провайдеров.",
+        "Обновлён те��т test_404_also_triggers_get_fallback."
+      ]
+    },
     {
       "version": "1.1.27",
       "date": "2026-11-29",

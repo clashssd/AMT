@@ -738,8 +738,8 @@ def generate_audio(base_url: str = "", api_key: str = "", model: str = "", text:
         with _client(proxy, timeout=300.0) as c:
             r = c.post(f"{p['api_base']}/v1/audio/speech",
                        headers={"Authorization": f"Bearer {p['key']}"}, json=body)
-        if r.status_code == 405:
-            # Smart 405 auto-fallback: try GET /audio/{text}?voice=&model=
+        if r.status_code in (405, 404):
+            # Smart 405/404 auto-fallback: try GET /audio/{text}?voice=&model=
             fb = _try_405_fallback(p, "audio", _audio_model, text,
                                    size="", proxy=proxy, voice_id=vid)
             if fb.get("ok"):
@@ -1030,9 +1030,16 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
             return {"ok": True, "mime": "image/png", "url": url}
         return {"ok": False, "code": "error", "error": "Не получено изображение"}
 
-    def _is_405(out: dict) -> bool:
-        """Detect 405 METHOD_NOT_ALLOWED for smart auto-fallback to GET."""
-        return out.get("status") == 405
+    def _is_method_mismatch(out: dict) -> bool:
+        """Detect 405 METHOD_NOT_ALLOWED or 404 NOT_FOUND for smart auto-fallback to GET.
+
+        Some providers (e.g. Pollinations) reject POST /v1/images/generations for
+        hosted models with 404 'Oh no, there's nothing here' instead of 405.
+        Both mean 'wrong method/endpoint' — the GET /image/{prompt} URL-based
+        method is the alternative to try.
+        """
+        s = out.get("status")
+        return s in (405, 404)
 
     def _is_transient(out: dict) -> bool:
         # Транзитные ошибки АГРЕГАТОРА провайдера («Failed to reach upstream»,
@@ -1167,7 +1174,7 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                     return out2
                 # Smart 405 auto-fallback: if text2img got 405 METHOD_NOT_ALLOWED,
                 # try the GET /image/{prompt}?model= URL-based method.
-                if _is_405(out2):
+                if _is_method_mismatch(out2):
                     fb = _try_405_fallback(p, "image", model or _FB_IMAGE_MODEL,
                                            prompt, size, proxy=proxy)
                     if fb.get("ok"):
@@ -1175,7 +1182,7 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                 return out2 if out2.get("ok") is False else out
             # text2img path
             out = _try_text2img(c)
-            if out.get("ok") is False and _is_405(out):
+            if out.get("ok") is False and _is_method_mismatch(out):
                 fb = _try_405_fallback(p, "image", model or _FB_IMAGE_MODEL,
                                        prompt, size, proxy=proxy)
                 if fb.get("ok"):
@@ -1245,7 +1252,7 @@ def generate_video(base_url: str = "", api_key: str = "", model: str = "", promp
                     "error": "Недостаточно средств на аккаунте для генерации видео (агнес-хаб). Попробуйте пополнить баланс."}
         # Smart 405 auto-fallback: provider rejects POST /v1/videos/text2video
         # (METHOD_NOT_ALLOWED) — try the GET /video/{prompt} URL-based method.
-        if r.status_code == 405:
+        if r.status_code in (405, 404):
             fb = _try_405_fallback(p, "video", model, prompt,
                                    size="", proxy=proxy,
                                    duration=duration, aspect_ratio=aspect_ratio)

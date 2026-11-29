@@ -9,7 +9,16 @@
 
 ---
 
-## 1.1.33 — текущий (2026-11-29)
+## 1.1.34 — текущий (2026-11-29)
+
+Медиа-превью в чате + фикс сворачивания закреплённых:
+
+- generate_image/video/audio возвращают {type:'media', kind, data} — фронтенд рендерит превью inline (img/video/audio карточка в tool-call).
+- Видео: URL → <video>; async task → note с task_id. Аудио: b64 → data-URI → <audio controls>.
+- Ошибки: {type:'error', error, code} → ⚠️ карточка.
+- Фикс кнопки сворачивания закреплённых: listener добавлялся на каждый renderPinned() → при чётном числе рендеров не работала. Теперь добавляется один раз.
+
+## 1.1.33 — (2026-11-29)
 
 Fix expandable pipeline in task detail:
 

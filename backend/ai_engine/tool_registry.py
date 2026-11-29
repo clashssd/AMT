@@ -320,7 +320,7 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
     media.generate_image/generate_image_ref с ИМЕННЫМИ аргументами (не dict!)."""
     if not (prompt or "").strip():
         # Слабая модель вывезла tool-call без prompt — честный отказ, а не TypeError.
-        return json.dumps({"ok": False, "code": "no_prompt",
+        return json.dumps({"type": "error", "code": "no_prompt",
                            "error": "Нужен текстовый prompt для генерации картинки."}, ensure_ascii=False)
     from ai_engine import media
     cfg = _media_cfg("image")
@@ -330,29 +330,64 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
     else:
         result = media.generate_image(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
                                       prompt, size or "1024x1024", cfg["proxy"])
-    return json.dumps(result, ensure_ascii=False)
+    # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
+    # media.generate_* возвращает {ok, url|b64, mime} или {ok:false, code, error}.
+    if result.get("ok"):
+        # data = URL или data-URI (b64)
+        _data = result.get("url") or ""
+        if not _data and result.get("b64"):
+            _mime = result.get("mime") or "image/png"
+            _data = f"data:{_mime};base64,{result['b64']}"
+        return json.dumps({"type": "media", "kind": "image", "data": _data,
+                           "url": result.get("url", ""), "mime": result.get("mime", "")}, ensure_ascii=False)
+    else:
+        return json.dumps({"type": "error", "error": result.get("error", "unknown"),
+                           "code": result.get("code", "")}, ensure_ascii=False)
 
 
 async def _handle_generate_video(prompt: str = "", aspect_ratio: str = "9:16", duration: int = 5, model: str = "") -> str:
     if not (prompt or "").strip():
-        return json.dumps({"ok": False, "code": "no_prompt",
+        return json.dumps({"type": "error", "code": "no_prompt",
                            "error": "Нужен текстовый prompt для генерации видео."}, ensure_ascii=False)
     from ai_engine import media
     cfg = _media_cfg("video")
     result = media.generate_video(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
                                   prompt, str(duration), aspect_ratio, cfg["proxy"])
-    return json.dumps(result, ensure_ascii=False)
+    # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
+    if result.get("ok"):
+        _url = result.get("url", "")
+        _task = result.get("task_id", "")
+        if _url:
+            return json.dumps({"type": "media", "kind": "video", "data": _url,
+                               "url": _url, "task_id": _task,
+                               "note": result.get("note", "")}, ensure_ascii=False)
+        return json.dumps({"type": "media", "kind": "video", "data": "",
+                           "task_id": _task, "url": "",
+                           "note": result.get("note", "Видео генерируется (задача создана)")}, ensure_ascii=False)
+    else:
+        return json.dumps({"type": "error", "error": result.get("error", "unknown"),
+                           "code": result.get("code", "")}, ensure_ascii=False)
 
 
 async def _handle_generate_audio(text: str = "", voice_id: str = "", model: str = "") -> str:
     if not (text or "").strip():
-        return json.dumps({"ok": False, "code": "no_text",
+        return json.dumps({"type": "error", "code": "no_text",
                            "error": "Нужен текст для синтеза/распознавания голоса."}, ensure_ascii=False)
     from ai_engine import media
     cfg = _media_cfg("audio")
     result = media.generate_audio(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
                                   text, voice_id, cfg["proxy"])
-    return json.dumps(result, ensure_ascii=False)
+    # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
+    if result.get("ok"):
+        _mime = result.get("mime", "audio/mpeg")
+        _b64 = result.get("b64", "")
+        _url = result.get("url", "")
+        _data = _url or (f"data:{_mime};base64,{_b64}" if _b64 else "")
+        return json.dumps({"type": "media", "kind": "audio", "data": _data,
+                           "url": _url, "mime": _mime}, ensure_ascii=False)
+    else:
+        return json.dumps({"type": "error", "error": result.get("error", "unknown"),
+                           "code": result.get("code", "")}, ensure_ascii=False)
 
 
 async def _handle_generate_file(filetype: str, content: str, title: str = "", lang: str = "") -> str:

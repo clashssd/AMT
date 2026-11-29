@@ -1,8 +1,20 @@
 {
-  "version": "1.1.33",
+  "version": "1.1.34",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.34",
+      "date": "2026-11-29",
+      "title": "Медиа-превью в чате (image/video/audio) + фикс сворачивания закреплённых",
+      "changes": [
+        "Медиа-инструменты (generate_image/video/audio) теперь возвращают {type:'media', kind, data} — фронтенд рендерит превью (img/video/audio) inline в карточке tool-call. Ранее возвращался {ok:url} и превью не показывалось.",
+        "Видео: если URL готов — показывается <video>; если async task (нет URL) — показывается note с task_id.",
+        "Аудио: b64 → data-URI для <audio controls>.",
+        "Ошибки: {type:'error', error, code} — фронт показывает ⚠️ вместо raw JSON.",
+        "Фикс кнопки сворачивания закреплённых: click listener добавлялся на каждый renderPinned() → при чётном числе рендеров состояния складывались в ноль. Теперь listener добавляется один раз при создании toggle."
+      ]
+    },
     {
       "version": "1.1.33",
       "date": "2026-11-29",

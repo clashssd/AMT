@@ -2583,14 +2583,15 @@ function renderPinned() {
             toggle.title = 'Свернуть / развернуть';
             toggle.setAttribute('aria-label', 'Свернуть / развернуть закрепленные');
             header.appendChild(toggle);
+            toggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                _pinnedCollapsed = !_pinnedCollapsed;
+                pinnedList.classList.toggle('collapsed', _pinnedCollapsed);
+                const t = header.querySelector('.pinned-toggle');
+                if (t) t.textContent = _pinnedCollapsed ? '▶' : '▼';
+            });
         }
         toggle.textContent = _pinnedCollapsed ? '▶' : '▼';
-        toggle.addEventListener('click', (e) => {
-            e.stopPropagation();
-            _pinnedCollapsed = !_pinnedCollapsed;
-            pinnedList.classList.toggle('collapsed', _pinnedCollapsed);
-            toggle.textContent = _pinnedCollapsed ? '▶' : '▼';
-        });
         pinnedList.classList.toggle('collapsed', _pinnedCollapsed);
     }
 

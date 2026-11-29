@@ -99,7 +99,8 @@ def test_generate_image_passes_string_base_url(monkeypatch):
     assert captured["base_url"] == "https://apihub.agnes-ai.com/v1"
     assert captured["prompt"] == "a cat"
     # result forwarded (not an error) since fake returned ok
-    assert "ok" in payload or "path" in payload
+    assert payload.get("type") == "media", f"expected media type, got {payload}"
+    assert payload.get("kind") == "image"
 
 
 def test_generate_image_ref_passes_string_base_url_and_ref(monkeypatch):
@@ -293,7 +294,7 @@ def test_generate_image_no_prompt_returns_clean_error():
         with mock.patch.object(real_media, "generate_image", _boom):
             out = asyncio.run(tool_registry._handle_generate_image(prompt="", size="1:1"))
     payload = json.loads(out)
-    assert payload["ok"] is False
+    assert payload["type"] == "error"
     assert payload["code"] == "no_prompt"
     assert called["n"] == 0            # must NOT reach media when prompt empty
 

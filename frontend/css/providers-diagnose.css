@@ -178,20 +178,19 @@
 .pxd-override input {
     flex: 1;
     min-width: 180px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px;
-    padding: 10px 14px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    border-radius: 0;
+    padding: 10px 4px;
     font-size: 13px;
     color: var(--text-strong, #e2e8f0);
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
     outline: none;
-    transition: border-color 0.25s cubic-bezier(0.32,0.72,0,1),
-                box-shadow 0.25s cubic-bezier(0.32,0.72,0,1);
+    transition: border-color 0.25s cubic-bezier(0.32,0.72,0,1);
 }
 .pxd-override input:focus {
-    border-color: var(--accent, #a78bfa);
-    box-shadow: 0 0 0 3px rgba(167,139,250,0.12);
+    border-bottom-color: var(--accent, #a78bfa);
 }
 .pxd-override input::placeholder {
     color: var(--text-dim, #64748b);

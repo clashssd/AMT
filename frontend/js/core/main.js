@@ -28,6 +28,10 @@ const STORAGE_SETTINGS = 'amt_settings';
 const STORAGE_CHATS = 'amt_chats';
 const STORAGE_API_KEY = 'amt_api_key';
 const STORAGE_CURRENT_CHAT = 'amt_current_chat';
+// Per-surface «текущий чат»: «Код» и «Чат» хранят СВОЙ указатель активного чата,
+// чтобы переключение экранов не переезжало/не сливало кодинг- и общий чаты.
+const STORAGE_CURRENT_CHAT_CODE = 'amt_current_chat_code';
+const STORAGE_CURRENT_CHAT_GENERAL = 'amt_current_chat_general';
 
 // ===== DOM =====
 const chatPage = document.getElementById('chatPage');
@@ -291,10 +295,18 @@ let settings = {
 };
 let chats = [];
 let currentChatId = null;
+// Per-surface память «текущего чата»: { code: <id|null>, general: <id|null> }.
+// При переключении экранов восстанавливаем/обновляем только СВОЮ поверхность,
+// не сбивая другую (fix: кодинг и общий чаты не «сливаются»).
+let surfaceChatMemory = { code: null, general: null };
 let isStreaming = false;
 let currentWs = null;
 let currentStreamingEl = null;
 let currentFullText = '';
+// Результаты медиа-инструментов (generate_image/video/audio/file) текущего
+// сообщения — сохраняются в chat.messages (msg._media), чтобы картинки/файлы
+// ИИ не исчезали при перезагрузке. Сбрасывается в начале каждого сообщения.
+let lastAssistantMedia = [];
 
 // Экспонирование для IIFE-модулей (commands.js и др.), которые читают через window
 Object.defineProperty(window, 'chats', {
@@ -323,6 +335,19 @@ async function saveCurrentChatId() {
 
 async function loadCurrentChatId() {
     currentChatId = await SecureStore.get(STORAGE_CURRENT_CHAT, null);
+}
+
+// Per-surface память текущего чата: загрузка из SecureStore + вспомогательные.
+async function loadSurfaceChatMemory() {
+    surfaceChatMemory.code = await SecureStore.get(STORAGE_CURRENT_CHAT_CODE, null);
+    surfaceChatMemory.general = await SecureStore.get(STORAGE_CURRENT_CHAT_GENERAL, null);
+}
+function _surfaceKey(surface) {
+    return surface === 'code' ? STORAGE_CURRENT_CHAT_CODE : STORAGE_CURRENT_CHAT_GENERAL;
+}
+async function rememberSurfaceChat(surface, chatId) {
+    surfaceChatMemory[surface === 'code' ? 'code' : 'general'] = chatId;
+    await SecureStore.set(_surfaceKey(surface), chatId || '');
 }
 
 function createNewChat(mode = 'general') {
@@ -674,6 +699,9 @@ async function renderMessages(chat) {
             el = addBotPlaceholder();
             _setMsgIdx(el, idx);
             setBotContent(el, displayContent);
+            // Сгенерированное ИИ-медиа (сохранено в msg._media) — перерисовываем,
+            // чтобы картинки/видео/аудио/файлы не исчезали при перезагрузке.
+            renderPersistedMedia(el, m);
         }
         attachPinButton(el, idx, m.pinned, m.role);
     });
@@ -1258,6 +1286,8 @@ async function updateCurrentChatMessage(content, role, files = null) {
     if (!chat) return;
     const msg = { role, content, timestamp: Date.now() };
     if (files && files.length) msg.files = files;
+    // Persist generated media (image/video/audio/file) so it survives reload.
+    if (role === 'assistant' && lastAssistantMedia.length) msg._media = lastAssistantMedia.slice();
     chat.messages.push(msg);
     chat.updated_at = Date.now();
     if (role === 'user' && chat.title === 'Новый чат') {
@@ -1539,19 +1569,39 @@ function showPage(page) {
         toggleComposerVisibility();
         renderChatsList();
         if (typeof refreshCodingPanels === 'function') refreshCodingPanels();
-        // Автооткрыть последний чат этой поверхности (без рекурсии showPage)
+        // Восстановить ТЕКУЩИЙ чат ЭТОЙ поверхности из её памяти (не сбивая другую).
+        // Если в памяти нет валидного чата этой поверхности — автооткрыть последний видимый.
         const surface = page === 'code' ? 'code' : 'chat';
-        const activeChat = chats.find(c => c.id === currentChatId);
-        if (!activeChat || !chatMatchesSurface(activeChat, surface)) {
-            const visible = chats.filter(c => chatMatchesSurface(c, surface));
-            if (visible.length > 0) {
-                const target = visible[visible.length - 1];
-                currentChatId = target.id;
-                chatTitle.value = target.title;
-                renderGroupSelect(target);
+        const memKey = surface === 'code' ? 'code' : 'general';
+        const remembered = surfaceChatMemory[memKey];
+        const memChat = remembered ? chats.find(c => c.id === remembered && chatMatchesSurface(c, surface)) : null;
+        if (memChat) {
+            // Используем запомненный чат этой поверхности, если он отличается от current.
+            if (currentChatId !== memChat.id) {
+                currentChatId = memChat.id;
+                chatTitle.value = memChat.title;
+                renderGroupSelect(memChat);
                 saveCurrentChatId();
-                renderMessages(target);
+                renderMessages(memChat);
                 setStatus('idle');
+            }
+        } else {
+            const activeChat = chats.find(c => c.id === currentChatId);
+            if (!activeChat || !chatMatchesSurface(activeChat, surface)) {
+                const visible = chats.filter(c => chatMatchesSurface(c, surface));
+                if (visible.length > 0) {
+                    const target = visible[visible.length - 1];
+                    currentChatId = target.id;
+                    chatTitle.value = target.title;
+                    renderGroupSelect(target);
+                    saveCurrentChatId();
+                    rememberSurfaceChat(surface, target.id);
+                    renderMessages(target);
+                    setStatus('idle');
+                } else {
+                    // Нет чатов этой поверхности — сбрасываем её память.
+                    surfaceChatMemory[memKey] = null;
+                }
             }
         }
     }
@@ -1795,6 +1845,38 @@ function setBotContent(el, text) {
     scrollToBottomIfNear();
 }
 
+// Перерисовка сохранённого ИИ-медиа (msg._media) после загрузки чата.
+// Копирует разметку из стриминг-пути (img/video/audio/file), чтобы результат
+// generate_image/video/audio/file не терялся при перезагрузке.
+function renderPersistedMedia(el, msg) {
+    const items = msg && msg._media;
+    if (!items || !items.length) return;
+    const contentEl = el.querySelector('.message-content');
+    if (!contentEl) return;
+    items.forEach(item => {
+        const kind = item.kind || '';
+        const dataStr = item.data || '';
+        if (!dataStr) return;
+        const mwrap = document.createElement('div');
+        mwrap.className = 'tool-result-media';
+        if (kind === 'image' && dataStr) {
+            mwrap.innerHTML = `<img src="${dataStr}" alt="сгенерировано" style="max-width:100%;border-radius:8px">`;
+        } else if (kind === 'audio' && dataStr) {
+            mwrap.innerHTML = `<audio controls src="${dataStr}" style="max-width:100%"></audio>`;
+        } else if (kind === 'video' && dataStr) {
+            mwrap.innerHTML = `<video controls src="${dataStr}" style="max-width:100%;border-radius:8px"></video>`;
+        } else if (kind === 'file' && dataStr) {
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.textContent = 'Скачать файл';
+            a.download = '';
+            a.target = '_blank';
+            mwrap.appendChild(a);
+        }
+        contentEl.appendChild(mwrap);
+    });
+}
+
 function setBotError(el, text) {
     const contentEl = el.querySelector('.message-content');
     el.classList.add('error');
@@ -1953,6 +2035,8 @@ async function openChat(chat) {
     renderMessages(chat);
     renderChatsList();
     setStatus('idle');
+    // Помнить текущий чат его поверхности (fix: coding/chat не сливаются)
+    rememberSurfaceChat(chat?.chat_mode === 'coding' ? 'code' : 'chat', chat.id);
     // Коддинг-чаты открываем на странице «Код», остальные — на «Чат»
     showPage((chat?.chat_mode === 'coding') ? 'code' : 'chat');
 }
@@ -2038,6 +2122,7 @@ async function sendMessage() {
             const codingChat = createNewChat('coding');
             currentChatId = codingChat.id;
             chatTitle.value = codingChat.title;
+            rememberSurfaceChat('code', codingChat.id);
             await saveChats();
             await saveCurrentChatId();
             chatMessages.innerHTML = '<div class="welcome-screen" id="welcomeScreen"><div class="welcome-icon">AMT</div><h3>Коддинг-чат</h3><p>Пиши кодинг-команды или описывай задачу.</p></div>';
@@ -2245,6 +2330,7 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
         const el = addBotPlaceholder();
         currentStreamingEl = el;
         currentFullText = '';
+        lastAssistantMedia = [];
         currentWs = new WebSocket(WS_URL);
 
         currentWs.onopen = () => {
@@ -2366,10 +2452,12 @@ async function streamViaWebSocket(message, history, agentId = '', attachments = 
                         let media = null;
                         try { media = typeof result === 'string' ? JSON.parse(result) : result; } catch { /* not json */ }
                         if (media && media.type === 'media') {
-                            const mwrap = document.createElement('div');
-                            mwrap.className = 'tool-result-media';
                             const kind = media.kind || '';
                             const dataStr = media.data || '';
+                            // Persist into chat history so the media survives reload.
+                            if (dataStr) lastAssistantMedia.push({ kind, data: dataStr, tool: data.tool || '' });
+                            const mwrap = document.createElement('div');
+                            mwrap.className = 'tool-result-media';
                             if (kind === 'image' && dataStr) {
                                 mwrap.innerHTML = `<img src="${dataStr}" alt="tool result" style="max-width:100%;border-radius:8px">`;
                             } else if (kind === 'audio' && dataStr) {
@@ -2410,6 +2498,7 @@ async function fallbackRest(message, history, agentId = '', attachments = [], co
     const el = addBotPlaceholder();
     currentStreamingEl = el;
     currentFullText = '';
+    lastAssistantMedia = [];
     try {
         const body = {
             message,
@@ -5714,6 +5803,7 @@ async function startChatWithMode() {
     const chat = createNewChat();
     currentChatId = chat.id;
     chatTitle.value = chat.title;
+    rememberSurfaceChat('chat', chat.id);
     renderGroupSelect();
     if (agentId) { currentAgentId = agentId; if (chatAgentSelect) chatAgentSelect.value = agentId; }
     saveChats(); saveCurrentChatId(); renderChatsList(); clearHistory();
@@ -6084,6 +6174,7 @@ async function createHomeChat() {
     const chat = createNewChat();
     currentChatId = chat.id;
     if (chatTitle) chatTitle.value = chat.title;
+    rememberSurfaceChat('chat', chat.id);
     renderGroupSelect();
     await saveChats();
     await saveCurrentChatId();

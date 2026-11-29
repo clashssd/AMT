@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // все последующие addEventListener всё равно зарегистрируются.
     try {
         await loadChats();
+        await loadSurfaceChatMemory(); // per-surface current-chat memory (fix: coding/chat не сливаются)
         await loadGroups();
         await loadSettings();
         await loadCurrentChatId();

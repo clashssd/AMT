@@ -1,0 +1,16 @@
+{
+  "version": "1.1.48",
+  "description": "Local-first AI assistant for Windows (AMT Chat)",
+  "homepage": "https://clashssd.github.io/AMT/",
+  "license": "Open Core (MIT) / Proprietary",
+  "url": "https://github.com/clashssd/AMT/releases/download/v1.1.48/AMT-Chat-1.1.48-win-x64-setup.exe",
+  "bin": [
+    "AMT Chat.exe"
+  ],
+  "persisted_events": false,
+  "checkver": {
+    "github": "clashssd/AMT",
+    "regex": "v"
+  },
+  "autoupdate": true
+}

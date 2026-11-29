@@ -2996,7 +2996,7 @@ function showTaskEvent(idx) {
     if (close) close.addEventListener('click', () => { dashEvent.hidden = true; });
 
     // Expandable pipeline steps
-    dashEvent.querySelectorAll('.td-pipeline-step.expanded .td-step-head').forEach(head => {
+    dashEvent.querySelectorAll('.td-pipeline-step .td-step-head').forEach(head => {
         head.addEventListener('click', () => {
             const step = head.closest('.td-pipeline-step');
             const input = step.querySelector('.td-step-input');

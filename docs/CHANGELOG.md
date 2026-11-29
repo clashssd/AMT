@@ -9,7 +9,13 @@
 
 ---
 
-## 1.1.32 — текущий (2026-11-29)
+## 1.1.33 — текущий (2026-11-29)
+
+Fix expandable pipeline in task detail:
+
+- Pipeline-шаги в Task Detail теперь реально раскрываются по клику. Батс был в селекторе `.td-pipeline-step.expanded` (class 'expanded' не добавлялся) → заменён на `.td-pipeline-step`.
+
+## 1.1.32 — (2026-11-29)
 
 Flush-style override inputs:
 

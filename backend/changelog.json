@@ -1,8 +1,16 @@
 {
-  "version": "1.1.32",
+  "version": "1.1.33",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.33",
+      "date": "2026-11-29",
+      "title": "Фикс expandable pipeline в task detail (клик по шагу показывает детали)",
+      "changes": [
+        "Pipeline-шаги в Task Detail теперь реально раскрываются: клик по заголовку шага показывает/скрывает детали (input/payload). Старый селектор .td-pipeline-step.expanded не находил элементы (class 'expanded' не добавлялся), заменён на .td-pipeline-step."
+      ]
+    },
     {
       "version": "1.1.32",
       "date": "2026-11-29",

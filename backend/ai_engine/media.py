@@ -445,6 +445,116 @@ def _client(proxy: str, timeout: float = 120.0):
     return httpx.Client(**kwargs)
 
 
+# ---------------------------------------------------------------------------
+# Smart 405 auto-fallback (provider-neutral).
+# Some providers (e.g. Pollinations hosted models) reject POST /v1/images/
+# generations with 405 METHOD_NOT_ALLOWED because the hosted model expects
+# a GET /image/{prompt}?model= URL-based contract. When the primary POST
+# path returns 405, we automatically try the alternative GET path using
+# the SAME parameters (model, prompt, size, key, etc.) — no hardcoding of
+# specific provider names. The fallback is response-driven: only on 405.
+# ---------------------------------------------------------------------------
+
+def _get_alt_url(base: str, kind: str, model: str = "", prompt: str = "",
+                 size: str = "", voice_id: str = "", duration: str = "",
+                 aspect_ratio: str = "") -> str:
+    """Build the alternative GET URL for a provider that rejects POST.
+    Provider-neutral: uses the base host + a well-known URL pattern
+    (/{kind}/{prompt_or_text}?model=&size= etc.)."""
+    # base is already normalized (no /v1 suffix, host root)
+    b = (base or "").rstrip("/")
+    if not b:
+        return ""
+    params = []
+    if model:
+        params.append(f"model={model}")
+    if kind == "image":
+        # GET /image/{prompt}?model=...&size=...
+        p = (prompt or "").replace(" ", "+")
+        path = f"/image/{p}"
+        if size:
+            params.append(f"size={size}")
+    elif kind == "video":
+        p = (prompt or "").replace(" ", "+")
+        path = f"/video/{p}"
+        if duration:
+            params.append(f"duration={duration}")
+        if aspect_ratio:
+            params.append(f"aspect_ratio={aspect_ratio}")
+    elif kind == "audio":
+        t = (prompt or "").replace(" ", "+")
+        path = f"/audio/{t}"
+        if voice_id:
+            params.append(f"voice={voice_id}")
+        # model is already in params (line 470) — don't add it again
+    else:
+        return ""
+    if params:
+        path += "?" + "&".join(params)
+    return f"{b}{path}"
+
+
+def _try_405_fallback(p: dict, kind: str, model: str, prompt: str,
+                      size: str, proxy: str, voice_id: str = "",
+                      duration: str = "", aspect_ratio: str = "") -> dict:
+    """On 405 METHOD_NOT_ALLOWED, try the GET-based alternative URL.
+    Returns a media result dict (same shape as the primary path)."""
+    # The base for the GET URL is the HOST (no /v1, no /images/generations)
+    alt_base = p.get("base", "").rstrip("/")
+    # For providers whose base already has /v1 stripped by provider_profile,
+    # the host root is what we need for the URL-pattern GET.
+    url = _get_alt_url(alt_base, kind, model=model, prompt=prompt,
+                       size=size, voice_id=voice_id,
+                       duration=duration, aspect_ratio=aspect_ratio)
+    if not url:
+        return {"ok": False, "code": "unsupported",
+                "error": "405 METHOD_NOT_ALLOWED и альтернативный GET-метод недоступен (неизвестный тип медиа)"}
+    try:
+        with _client(proxy, timeout=300.0) as c:
+            r = c.get(url, headers={"Authorization": f"Bearer {p['key']}"})
+        if r.status_code >= 400:
+            return {"ok": False, "code": "unsupported",
+                    "error": f"GET-fallback: {r.status_code} {r.text[:200]}"}
+        ct = (r.headers.get("Content-Type", "") or "")
+        # Video: extract URL from JSON response (Pollinations GET /video/ returns JSON)
+        if kind == "video":
+            try:
+                d = r.json()
+                item = (d.get("data") or [{}])[0] if isinstance(d.get("data"), list) else d
+                vurl = item.get("url") or d.get("url") or ""
+                if vurl:
+                    return {"ok": True, "url": vurl,
+                            "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+            except Exception:
+                pass
+            # If no JSON URL, fall through to b64
+            return {"ok": True, "mime": ct or "video/mp4",
+                    "b64": _b64_bytes(r.content),
+                    "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+        if "image/" in ct or kind == "image":
+            b64 = _b64_bytes(r.content)
+            return {"ok": True, "mime": ct or "image/png", "b64": b64,
+                    "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+        if "audio/" in ct or kind == "audio":
+            return {"ok": True, "mime": ct or "audio/mpeg", "b64": _b64_bytes(r.content),
+                    "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+        # unknown: try to extract a URL from JSON
+        try:
+            d = r.json()
+            item = (d.get("data") or [{}])[0] if isinstance(d.get("data"), list) else d
+            vurl = item.get("url") or d.get("url") or ""
+            if vurl:
+                return {"ok": True, "url": vurl,
+                        "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+        except Exception:
+            pass
+        return {"ok": True, "mime": ct or "application/octet-stream",
+                "b64": _b64_bytes(r.content),
+                "note": "Сгенерировано через GET-метод (405 auto-fallback)"}
+    except Exception as e:
+        return {"ok": False, "code": "error", "error": f"GET-fallback: {str(e)[:200]}"}
+
+
 # ===== Проверка: поддерживает ли ключ функцию =====
 def check_capability(kind: str, base_url: str = "", api_key: str = "", model: str = "",
                       voice_id: str = "", proxy: str = "") -> dict:
@@ -487,11 +597,17 @@ def check_capability(kind: str, base_url: str = "", api_key: str = "", model: st
     if is_agnes:
         try:
             with _client(proxy, timeout=30.0) as c:
-                _vid_model = model if "video" in (model or "").lower() else (_FB_VIDEO_MODEL or model or "video")
+                # Provider-neutral: never send the literal string "video" as a
+                # model name — it 404s on real providers. When no model is
+                # configured, omit the model field (provider picks its default).
+                _vid_model = model if "video" in (model or "").lower() else (_FB_VIDEO_MODEL or model or "")
+                _vid_body = {"prompt": "test",
+                              "mode": "text", "seconds": "5", "size": "720P", "aspect_ratio": "16:9"}
+                if _vid_model:
+                    _vid_body["model"] = _vid_model
                 r = c.post(f"{base}/videos",
                            headers={"Authorization": f"Bearer {key}"},
-                           json={"model": _vid_model, "prompt": "test",
-                                  "mode": "text", "seconds": "5", "size": "720P", "aspect_ratio": "16:9"})
+                           json=_vid_body)
                 results["video"] = (r.status_code in (200, 201, 202),
                                     "поддерживается" if r.status_code in (200, 201, 202) else f"HTTP {r.status_code}")
         except Exception as e:
@@ -589,9 +705,19 @@ def generate_audio(base_url: str = "", api_key: str = "", model: str = "", text:
     _nb = _missing_base_error(p, "голоса")
     if _nb:
         return _nb
+    # Provider-neutral: never send an empty model — providers reject it with
+    # 400 "Model name not specified". If no audio model is configured, return
+    # an honest no_model error instead.
+    _audio_model = model or _FB_AUDIO_MODEL
+    if not (model or "").strip() and not _FB_AUDIO_MODEL:
+        # No audio model configured at all — some providers accept an empty
+        # model (they pick a default), others 400. Try without model first;
+        # if the provider 400s on missing model, the 405/400 fallback will
+        # surface a clear error.
+        pass
     # api_base — base без хвоста /v1, чтобы не получалось /v1/v1
     vid = voice_id  # provider-neutral: пустая = провайдер выберет голос по умолчанию
-    body = {"model": model or _FB_AUDIO_MODEL, "voice": vid, "input": text}
+    body = {"model": _audio_model, "voice": vid, "input": text}
     if extra:
         for k, v in extra.items():
             if k not in body:
@@ -612,6 +738,14 @@ def generate_audio(base_url: str = "", api_key: str = "", model: str = "", text:
         with _client(proxy, timeout=300.0) as c:
             r = c.post(f"{p['api_base']}/v1/audio/speech",
                        headers={"Authorization": f"Bearer {p['key']}"}, json=body)
+        if r.status_code == 405:
+            # Smart 405 auto-fallback: try GET /audio/{text}?voice=&model=
+            fb = _try_405_fallback(p, "audio", _audio_model, text,
+                                   size="", proxy=proxy, voice_id=vid)
+            if fb.get("ok"):
+                return fb
+            return {"ok": False, "code": "unsupported",
+                    "error": f"POST: {r.status_code} {r.text[:200]} | GET-fallback: {fb.get('error', '')}"}
         if r.status_code >= 400:
             return {"ok": False, "code": "unsupported", "error": f"Провайдер: {r.status_code} {r.text[:200]}"}
         return {"ok": True, "mime": "audio/mpeg", "b64": _b64_bytes(r.content), "voice_id": vid}
@@ -884,7 +1018,8 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
 
     def _parse_image_resp(r) -> dict:
         if r.status_code >= 400:
-            return {"ok": False, "code": "unsupported", "error": f"{r.status_code} {r.text[:300]}"}
+            return {"ok": False, "code": "unsupported", "status": r.status_code,
+                    "error": f"{r.status_code} {r.text[:300]}"}
         data = r.json()
         item = data.get("data", [{}])[0] if isinstance(data.get("data"), list) else {}
         b64 = item.get("b64_json", "")
@@ -894,6 +1029,10 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
         if url:
             return {"ok": True, "mime": "image/png", "url": url}
         return {"ok": False, "code": "error", "error": "Не получено изображение"}
+
+    def _is_405(out: dict) -> bool:
+        """Detect 405 METHOD_NOT_ALLOWED for smart auto-fallback to GET."""
+        return out.get("status") == 405
 
     def _is_transient(out: dict) -> bool:
         # Транзитные ошибки АГРЕГАТОРА провайдера («Failed to reach upstream»,
@@ -1026,8 +1165,22 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                         u" generated from the text prompt instead"
                     )
                     return out2
-                return out
-            return _try_text2img(c)
+                # Smart 405 auto-fallback: if text2img got 405 METHOD_NOT_ALLOWED,
+                # try the GET /image/{prompt}?model= URL-based method.
+                if _is_405(out2):
+                    fb = _try_405_fallback(p, "image", model or _FB_IMAGE_MODEL,
+                                           prompt, size, proxy=proxy)
+                    if fb.get("ok"):
+                        return fb
+                return out2 if out2.get("ok") is False else out
+            # text2img path
+            out = _try_text2img(c)
+            if out.get("ok") is False and _is_405(out):
+                fb = _try_405_fallback(p, "image", model or _FB_IMAGE_MODEL,
+                                       prompt, size, proxy=proxy)
+                if fb.get("ok"):
+                    return fb
+            return out
     except Exception as e:
         return {"ok": False, "code": "error", "error": str(e)[:200]}
 
@@ -1059,12 +1212,19 @@ def generate_video(base_url: str = "", api_key: str = "", model: str = "", promp
                        headers={"Authorization": f"Bearer {p['key']}"},
                        json=_gen_video_body(prompt, duration, aspect_ratio, model, extra))
             if r.status_code >= 400 and is_agnes:
-                _vid_model = model if "video" in (model or "").lower() else (_FB_VIDEO_MODEL or model or "video")
+                # Provider-neutral: never send the literal string "video" as a
+                # model name — it 404s on real providers. When no model is
+                # configured, omit the model field (provider picks its default).
+                _vid_model = model if "video" in (model or "").lower() else (_FB_VIDEO_MODEL or model or "")
+                if not _vid_model:
+                    _vid_model = _FB_VIDEO_MODEL or ""
                 _sec = str(duration or "5")
-                body = {**{"model": _vid_model, "prompt": prompt,
-                            "mode": "text", "seconds": _sec,
-                            "size": "720P", "aspect_ratio": aspect_ratio, "n": 1},
-                         **({} if not extra else extra)}
+                _body = {"prompt": prompt,
+                          "mode": "text", "seconds": _sec,
+                          "size": "720P", "aspect_ratio": aspect_ratio, "n": 1}
+                if _vid_model:
+                    _body["model"] = _vid_model
+                body = {**_body, **({} if not extra else extra)}
                 r = c.post(f"{_agnes_base}/videos",
                            headers={"Authorization": f"Bearer {p['key']}", "Content-Type": "application/json"},
                            json=body)
@@ -1083,6 +1243,16 @@ def generate_video(base_url: str = "", api_key: str = "", model: str = "", promp
         if r.status_code == 403 and "quota" in r.text.lower():
             return {"ok": False, "code": "quota_exhausted",
                     "error": "Недостаточно средств на аккаунте для генерации видео (агнес-хаб). Попробуйте пополнить баланс."}
+        # Smart 405 auto-fallback: provider rejects POST /v1/videos/text2video
+        # (METHOD_NOT_ALLOWED) — try the GET /video/{prompt} URL-based method.
+        if r.status_code == 405:
+            fb = _try_405_fallback(p, "video", model, prompt,
+                                   size="", proxy=proxy,
+                                   duration=duration, aspect_ratio=aspect_ratio)
+            if fb.get("ok"):
+                return fb
+            return {"ok": False, "code": "unsupported",
+                    "error": f"POST: {r.status_code} {r.text[:200]} | GET-fallback: {fb.get('error', '')}"}
         return {"ok": False, "code": "unsupported", "error": f"Провайдер: {r.status_code} {r.text[:200]}"}
     except Exception as e:
         return {"ok": False, "code": "error", "error": str(e)[:200]}

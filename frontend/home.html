@@ -646,6 +646,17 @@
                                 <div id="testResult" class="test-result"></div>
                                 <div id="modelsList" class="models-list"></div>
                             </div>
+
+                            <!-- Provider diagnosis panel -->
+                            <div class="settings-block" style="margin-top:24px">
+                                <h3 style="font-size:15px;margin:0 0 8px 0">🔍 Диагностика провайдера</h3>
+                                <p class="block-desc" style="font-size:12px;margin:0 0 12px 0">Введите Base URL и API Key выше, затем нажмите — покажет доступные модели, endpoints и предложит автозаполнение всех медиа-настроек.</p>
+                                <div class="btn-row">
+                                    <button class="test-btn primary" id="diagnoseProviderBtn">Диагностировать</button>
+                                    <button class="test-btn" id="diagnoseAutoFillBtn" style="display:none">⚡ Заполнить автоматически</button>
+                                </div>
+                                <div id="diagnoseResult" style="margin-top:12px"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -2348,5 +2359,6 @@
     <script src="./js/media/media-overlay.js"></script>
     <script src="./js/mcp/mcp.js"></script>
     <script src="./js/providers-med/providers-med.js"></script>
+    <script src="./js/providers-med/providers-diagnose.js"></script>
 </body>
 </html>

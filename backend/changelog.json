@@ -1,8 +1,19 @@
 {
-  "version": "1.1.28",
+  "version": "1.1.29",
   "name": "AMT Chat",
   "latest_at": "2026-11-29",
   "releases": [
+    {
+      "version": "1.1.29",
+      "date": "2026-11-29",
+      "title": "Диагностика провайдера + автозаполнение медиа-настроек на странице Подключение",
+      "changes": [
+        "Новая панель «Диагностика провайдера» на странице Подключение: введите Base URL + API Key → нажмите «Диагностировать» → покажет статус подключения, доступные модели (live /v1/models + fallback из providers.json), все media endpoints (Chat, Image, Video, Audio, STT) и рекомендуемые значения.",
+        "Кнопка «⚡ Заполнить автоматически» автозаполняет ВСЕ медиа-поля (imageKey/BaseUrl/Model, videoKey/BaseUrl/Model, audioKey/BaseUrl/Model, audioVoiceId) + base_url + chat model. Coding-поля НЕ заполняются.",
+        "Бэкенд-эндпоинт POST /api/providers/diagnose: матчит providers.json по host, ходит в /v1/models (live), строит recommended + endpoints. Provider-neutral: без хардкода имён провайдеров.",
+        "Детальные сообщения о причине ошибки подключения (401/403/404/timeout/unreachable)."
+      ]
+    },
     {
       "version": "1.1.28",
       "date": "2026-11-29",

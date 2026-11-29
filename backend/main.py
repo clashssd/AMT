@@ -5537,6 +5537,219 @@ async def test_models():
         return {"ok": False, "message": str(e)}
 
 
+# ===== PROVIDER DIAGNOSIS =====
+class ProviderDiagnoseIn(BaseModel):
+    base_url: str = ""
+    api_key: str = ""
+
+
+@app.post("/api/providers/diagnose")
+async def providers_diagnose(payload: ProviderDiagnoseIn):
+    """Given a base_url + api_key, diagnose the provider:
+    - connection status (try /models or /v1/models)
+    - available models (from live API or providers.json fallback)
+    - recommended auto-fill values (image/video/audio models + base URLs)
+    - endpoint URLs for media + chat
+    """
+    base_url = (payload.base_url or "").strip().rstrip("/")
+    api_key = (payload.api_key or "").strip()
+
+    if not base_url:
+        return {"ok": False, "connection": {"status": "failed", "detail": "Base URL не указан"}}
+
+    if not api_key:
+        return {"ok": False, "connection": {"status": "failed", "detail": "API Key не указан"}}
+
+    # Match provider template from providers.json by host
+    template = _match_provider_template(base_url)
+
+    # Try to reach the models endpoint (try both with and without /v1 suffix)
+    models_raw: list = []
+    connection: dict = {"status": "unknown", "detail": ""}
+    models_endpoint_used = ""
+
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            # Try {base_url}/models first, then {base_url}/v1/models
+            candidates = [f"{base_url}/models"]
+            if not base_url.lower().endswith("/v1"):
+                candidates.append(f"{base_url}/v1/models")
+            else:
+                # base already has /v1 — also try without
+                candidates.append(base_url.replace("/v1", ""))
+                candidates[-1] = candidates[-1].rstrip("/") + "/models"
+
+            for ep in candidates:
+                try:
+                    resp = await client.get(ep, headers={"Authorization": f"Bearer {api_key}"})
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        for m in data.get("data", []):
+                            mid = m.get("id", "")
+                            if mid:
+                                models_raw.append(mid)
+                        connection = {"status": "connected", "detail": f"/models → {len(models_raw)} моделей"}
+                        models_endpoint_used = ep
+                        break
+                    elif resp.status_code in (401, 403):
+                        connection = {"status": "auth_failed", "detail": f"HTTP {resp.status_code}: ключ отклонён ({resp.text[:100]})"}
+                        break
+                    elif resp.status_code == 404:
+                        connection = {"status": "not_found", "detail": f"HTTP 404: {ep} не существует"}
+                        # try next candidate
+                        continue
+                    else:
+                        connection = {"status": "error", "detail": f"HTTP {resp.status_code}: {resp.text[:150]}"}
+                        # try next candidate
+                        continue
+                except httpx.ConnectError:
+                    connection = {"status": "unreachable", "detail": f"Не удалось подключиться к {ep}"}
+                    break
+                except Exception as exc:
+                    connection = {"status": "error", "detail": str(exc)}
+                    break
+    except Exception as exc:
+        connection = {"status": "error", "detail": str(exc)}
+
+    # Build capabilities from model names (heuristic)
+    model_entries = []
+    all_caps = {"text": False, "image": False, "video": False, "audio": False}
+    for mid in models_raw:
+        ml = mid.lower()
+        caps = []
+        if any(x in ml for x in ["gpt", "claude", "llama", "mistral", "qwen", "gemini", "agnes", "grok", "flux", "imagen"]):
+            caps.append("text")
+            all_caps["text"] = True
+        if any(x in ml for x in ["image", "dall-e", "imagen", "flux", "diffusion", "sdxl", "stable-diffusion"]):
+            caps.append("image")
+            all_caps["image"] = True
+        if any(x in ml for x in ["video", "veo", "runway", "luma", "wan", "seedance", "kling"]):
+            caps.append("video")
+            all_caps["video"] = True
+        if any(x in ml for x in ["audio", "tts", "speech", "whisper", "stt", "eleven", "kokoro"]):
+            caps.append("audio")
+            all_caps["audio"] = True
+        if not caps:
+            caps.append("unknown")
+        model_entries.append({"id": mid, "capabilities": caps})
+
+    # If live API gave no models, fall back to providers.json template
+    tpl = template or {}
+    tpl_image_model = tpl.get("default_image_model", "")
+    tpl_video_model = tpl.get("default_video_model", "")
+    tpl_audio_model = tpl.get("default_audio_model", "")
+    tpl_caps = tpl.get("capabilities", {})
+
+    # Pick best model for each kind
+    def _pick_model(kind: str, fallback: str) -> str:
+        """Pick a model for a kind from live list or template fallback."""
+        if kind == "image":
+            for m in model_entries:
+                if "image" in m.get("capabilities", []):
+                    return m["id"]
+            return fallback
+        if kind == "video":
+            for m in model_entries:
+                if "video" in m.get("capabilities", []):
+                    return m["id"]
+            return fallback
+        if kind == "audio":
+            for m in model_entries:
+                if "audio" in m.get("capabilities", []):
+                    return m["id"]
+            return fallback
+        if kind == "chat":
+            for m in model_entries:
+                if "text" in m.get("capabilities", []):
+                    return m["id"]
+            # For chat, prefer well-known chat models
+            for m in model_entries:
+                if any(x in m["id"].lower() for x in ["gpt-4o", "gpt-4", "claude", "agnes-3", "grok", "gemini"]):
+                    return m["id"]
+            return ""
+        return ""
+
+    # Determine the effective base URL for media (with /v1 suffix if the template says so)
+    tpl_dialect = tpl.get("dialect", {})
+    needs_v1 = tpl_dialect.get("v1_suffix", False)
+    media_base = base_url
+    if needs_v1 and not base_url.lower().endswith("/v1"):
+        media_base = base_url + "/v1"
+
+    recommended = {
+        "base_url": base_url,
+        "chat_model": _pick_model("chat", ""),
+        "image_model": _pick_model("image", tpl_image_model),
+        "image_base_url": media_base if tpl_caps.get("image") else "",
+        "video_model": _pick_model("video", tpl_video_model),
+        "video_base_url": media_base if tpl_caps.get("video") else "",
+        "audio_model": _pick_model("audio", tpl_audio_model),
+        "audio_base_url": media_base if tpl_caps.get("audio") else "",
+        "audio_voice": tpl.get("default_voice", ""),
+    }
+
+    # Build endpoint list
+    endpoints = []
+    host = base_url  # without /v1 for display
+    v1_base = media_base if needs_v1 else base_url
+    # Chat
+    chat_ep = f"{v1_base}/chat/completions" if needs_v1 else f"{base_url}/v1/chat/completions"
+    endpoints.append({"label": "Chat (LLM)", "method": "POST", "url": chat_ep})
+    if tpl_caps.get("image") or all_caps["image"]:
+        img_ep = f"{v1_base}/images/generations" if needs_v1 else f"{base_url}/v1/images/generations"
+        endpoints.append({"label": "Картинки (image)", "method": "POST", "url": img_ep})
+        endpoints.append({"label": "Картинки i2i", "method": "POST", "url": f"{v1_base if needs_v1 else base_url + '/v1'}/images/edits"})
+    if tpl_caps.get("video") or all_caps["video"]:
+        vid_ep = f"{v1_base}/videos" if needs_v1 else f"{base_url}/v1/videos/text2video"
+        if tpl_dialect.get("videos_mode_body"):
+            vid_ep = f"{v1_base}/videos"
+        endpoints.append({"label": "Видео", "method": "POST", "url": vid_ep})
+    if tpl_caps.get("audio") or all_caps["audio"]:
+        aud_ep = f"{v1_base}/audio/speech" if needs_v1 else f"{base_url}/v1/audio/speech"
+        endpoints.append({"label": "Аудио (TTS)", "method": "POST", "url": aud_ep})
+    if tpl_dialect.get("stt"):
+        stt_ep = f"{v1_base}/audio/transcriptions" if needs_v1 else f"{base_url}/v1/audio/transcriptions"
+        endpoints.append({"label": "STT", "method": "POST", "url": stt_ep})
+    # Models
+    endpoints.append({"label": "Модели", "method": "GET", "url": models_endpoint_used or f"{base_url}/models"})
+
+    return {
+        "ok": connection.get("status") in ("connected", "auth_failed", "not_found"),
+        "connection": connection,
+        "provider_match": template.get("id", "") if template else "",
+        "provider_name": template.get("name", "") if template else "",
+        "models": model_entries[:50],  # cap at 50
+        "model_count": len(model_entries),
+        "recommended": recommended,
+        "endpoints": endpoints,
+    }
+
+
+def _match_provider_template(base_url: str) -> dict:
+    """Match a provider template from providers.json by base_url host."""
+    try:
+        import json as _json
+        import os as _os
+        _here = _os.path.dirname(_os.path.abspath(__file__))
+        _cand = _os.environ.get("AMT_PROVIDERS_FILE") or _os.path.join(_here, "providers.json")
+        if not _os.path.exists(_cand):
+            return {}
+        with open(_cand, "r", encoding="utf-8") as _fh:
+            _data = _json.load(_fh)
+        base_l = (base_url or "").rstrip("/").lower()
+        host = base_l.split("://", 1)[-1]
+        host = host.split("/v1", 1)[0].rstrip("/").lower()
+        for _p in _data.get("providers", []):
+            _pb = (_p.get("base_url") or "").rstrip("/").lower()
+            _pbhost = _pb.split("://", 1)[-1].split("/v1", 1)[0].rstrip("/").lower()
+            if _pbhost and (_pbhost == host or _pbhost in host or host in _pbhost):
+                return _p
+    except Exception:
+        pass
+    return {}
+
+
 # ===== ЗАГРУЗКА ФАЙЛОВ =====
 import base64
 

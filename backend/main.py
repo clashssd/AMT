@@ -2425,33 +2425,50 @@ async def test_connection(request: TestRequest):
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                f"{base_url.rstrip('/')}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": "Скажи ОК"}],
-                    "max_tokens": 10,
-                },
-            )
+            # Build candidate base URLs: original + /v1-suffixed (deduped).
+            # Handles Agnes-style hosts where CDN (Cloudflare) returns HTML 403 on
+            # bare /chat/completions, but /v1/chat/completions works.
+            candidates = [base_url.rstrip("/")]
+            if not base_url.rstrip("/").endswith("/v1"):
+                candidates.append(base_url.rstrip("/") + "/v1")
 
-            if response.status_code == 200:
-                data = response.json()
-                reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-                return {"ok": True, "message": f"Подключение работает: {reply[:80]}"}
-            else:
+            last_err = None
+            for _base in candidates:
+                try:
+                    response = await client.post(
+                        f"{_base}/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": model,
+                            "messages": [{"role": "user", "content": "Скажи ОК"}],
+                            "max_tokens": 10,
+                        },
+                    )
+                except httpx.ConnectError:
+                    last_err = f"Не удалось подключиться к {_base}. Проверь адрес."
+                    continue
+
+                if response.status_code == 200:
+                    data = response.json()
+                    reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                    return {"ok": True, "message": f"Подключение работает: {reply[:80]}"}
+
+                # HTML 403/401 from CDN → try next candidate
+                _body = response.text.lstrip().lower()
+                _is_html = _body.startswith("<!doctype") or _body.startswith("<html") or _body.startswith("<head")
+                if response.status_code in (401, 403) and _is_html and _base != candidates[-1]:
+                    continue  # CDN blocked this path, try /v1
+                # Real API error or last candidate
                 return {
                     "ok": False,
                     "message": f"HTTP {response.status_code}: {response.text[:200]}"
                 }
-    except httpx.ConnectError:
-        return {
-            "ok": False,
-            "message": f"Не удалось подключиться к {base_url}. Проверь адрес."
-        }
+
+            # All candidates failed with ConnectError
+            return {"ok": False, "message": last_err or f"Не удалось подключиться к {base_url}."}
     except Exception as e:
         return {"ok": False, "message": str(e)}
 

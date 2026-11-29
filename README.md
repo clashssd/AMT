@@ -52,22 +52,18 @@
 
 ## Демо
 
-> GIF и скриншоты появятся после съёмки — чеклист: [SCREENSHOT-CHECKLIST.md](.github/assets/SCREENSHOT-CHECKLIST.md), раскадровка: [GIF-SCRIPT.md](.github/assets/GIF-SCRIPT.md).
-
-**Демо (10 секунд):** вопрос → tool-call с подтверждением → сгенерированная картинка → смена темы.
-
-<details>
-<summary><b>Скриншоты</b> (развернуть)</summary>
-
-| Диагностика моделей | Генерация картинок | MCP-сервер + генерация файлов |
+| Диагностика моделей | Генерация картинок | MCP-сервер + файлы |
 |---|---|---|
 | <img src=".github/assets/shot-diagnostic.jpg" alt="Диагностика подключения моделей" width="100%"> | <img src=".github/assets/shot-media.jpg" alt="Генерация картинок в чате" width="100%"> | <img src=".github/assets/shot-mcp.jpg" alt="MCP-сервер и быстрая генерация файлов" width="100%"> |
+
+<details>
+<summary><b>Ещё 6 экранов</b> (развернуть)</summary>
 
 | Редактор тем | Провайдеры | Справка команд чата |
 |---|---|---|
 | <img src=".github/assets/shot-themes.jpg" alt="Редактор тем" width="100%"> | <img src=".github/assets/shot-providers.jpg" alt="Подключение провайдеров" width="100%"> | <img src=".github/assets/shot-commands.png" alt="Справка по командам чата" width="100%"> |
 
-| Возможности кодинга | | |
+| Коддинг | Медиа (2) | Темы (2) |
 |---|---|---|
 | <img src=".github/assets/shot-coding.jpg" alt="Возможности кодинга" width="100%"> | <img src=".github/assets/shot-media-2.jpg" alt="Генерация медиа (2)" width="100%"> | <img src=".github/assets/shot-themes-2.jpg" alt="Темы (2)" width="100%"> |
 

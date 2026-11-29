@@ -52,22 +52,18 @@
 
 ## Demo
 
-> GIF and screenshots will be added after filming — checklist: [SCREENSHOT-CHECKLIST.md](.github/assets/SCREENSHOT-CHECKLIST.md), storyboard: [GIF-SCRIPT.md](.github/assets/GIF-SCRIPT.md).
-
-**Demo (10 s):** question → tool-call with approval → generated image → theme switch.
-
-<details>
-<summary><b>Screenshots</b> (expand)</summary>
-
-| Model diagnostic | Image generation | MCP server + file generation |
+| Model diagnostic | Image generation | MCP server + files |
 |---|---|---|
 | <img src=".github/assets/shot-diagnostic.jpg" alt="Model connection diagnostic" width="100%"> | <img src=".github/assets/shot-media.jpg" alt="Image generation in chat" width="100%"> | <img src=".github/assets/shot-mcp.jpg" alt="MCP server and fast file generation" width="100%"> |
+
+<details>
+<summary><b>6 more screens</b> (expand)</summary>
 
 | Theme editor | Providers | Chat commands help |
 |---|---|---|
 | <img src=".github/assets/shot-themes.jpg" alt="Theme editor" width="100%"> | <img src=".github/assets/shot-providers.jpg" alt="Connecting providers" width="100%"> | <img src=".github/assets/shot-commands.png" alt="Chat commands reference" width="100%"> |
 
-| Coding features | | |
+| Coding | Media (2) | Themes (2) |
 |---|---|---|
 | <img src=".github/assets/shot-coding.jpg" alt="Coding capabilities" width="100%"> | <img src=".github/assets/shot-media-2.jpg" alt="Media generation (2)" width="100%"> | <img src=".github/assets/shot-themes-2.jpg" alt="Themes (2)" width="100%"> |
 

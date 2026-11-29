@@ -313,6 +313,57 @@ def test_generate_video_no_prompt_returns_clean_error():
     assert called["n"] == 0
 
 
+def test_generate_video_no_url_triggers_polling_until_done():
+    """When generate_video returns a task with no URL (async provider), the handler
+    must poll check_video_task until a URL is available (auto-wait) and return it.
+    _time.sleep is mocked to no-op so the test runs fast."""
+    import ai_engine.media as real_media
+
+    polls = {"n": 0}
+    def _gen_video(*a, **k):
+        # Async provider: task created, no URL yet.
+        return {"ok": True, "task_id": "task_abc", "video_id": "task_abc",
+                "url": "", "model_name": "agnes-video-2.5", "note": ""}
+
+    def _check_task(*a, **k):
+        polls["n"] += 1
+        if polls["n"] >= 2:
+            return {"status": "completed", "url": "https://cdn.example.com/v.mp4"}
+        return {"status": "in_progress", "progress": "50"}
+
+    with mock.patch.dict("sys.modules", {"main": SimpleNamespace(server_settings=_fake_settings())}):
+        with mock.patch.object(real_media, "generate_video", _gen_video), \
+             mock.patch.object(real_media, "check_video_task", _check_task), \
+             mock.patch.object(tool_registry._time, "sleep", lambda *a, **k: None):
+            out = asyncio.run(tool_registry._handle_generate_video(prompt="a cat", duration=5))
+    payload = json.loads(out)
+    assert payload["type"] == "media"
+    assert payload["kind"] == "video"
+    assert payload["data"] == "https://cdn.example.com/v.mp4"
+    assert polls["n"] >= 2  # polled until completed
+
+
+def test_generate_video_task_failed_returns_error():
+    """If the polled video task fails, the handler surfaces an error (not a media card)."""
+    import ai_engine.media as real_media
+
+    def _gen_video(*a, **k):
+        return {"ok": True, "task_id": "task_x", "video_id": "task_x",
+                "url": "", "model_name": "m", "note": ""}
+
+    def _check_task(*a, **k):
+        return {"status": "failed", "error": "rendering failed"}
+
+    with mock.patch.dict("sys.modules", {"main": SimpleNamespace(server_settings=_fake_settings())}):
+        with mock.patch.object(real_media, "generate_video", _gen_video), \
+             mock.patch.object(real_media, "check_video_task", _check_task), \
+             mock.patch.object(tool_registry._time, "sleep", lambda *a, **k: None):
+            out = asyncio.run(tool_registry._handle_generate_video(prompt="a cat", duration=5))
+    payload = json.loads(out)
+    assert payload["type"] == "error"
+    assert payload["code"] == "video_task_failed"
+
+
 def test_generate_audio_no_text_returns_clean_error():
     import ai_engine.media as real_media
     called = {"n": 0}

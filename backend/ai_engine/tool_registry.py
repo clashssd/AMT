@@ -1,6 +1,6 @@
 # backend/ai_engine/tool_registry.py
 from __future__ import annotations
-import json, logging, os, traceback
+import json, logging, os, traceback, time as _time
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
@@ -350,9 +350,48 @@ async def _handle_generate_video(prompt: str = "", aspect_ratio: str = "9:16", d
         return json.dumps({"type": "error", "code": "no_prompt",
                            "error": "Нужен текстовый prompt для генерации видео."}, ensure_ascii=False)
     from ai_engine import media
+    import asyncio
     cfg = _media_cfg("video")
-    result = media.generate_video(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
-                                  prompt, str(duration), aspect_ratio, cfg["proxy"])
+
+    def _gen_and_wait():
+        # Synchronous: create the video task, then poll until a URL is ready.
+        # Runs in a worker thread (asyncio.to_thread) so it never blocks the
+        # event loop. Provider-neutral: any provider that returns a task_id is
+        # polled; a provider that returns a URL synchronously is returned as-is.
+        result = media.generate_video(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
+                                      prompt, str(duration), aspect_ratio, cfg["proxy"])
+        if not result.get("ok"):
+            return result
+        _url = result.get("url", "")
+        _task = result.get("task_id", "")
+        if not _url and _task:
+            _model_name = result.get("model_name", "")
+            _max_wait = 90       # seconds total bounded wait window
+            _poll_interval = 18  # ~5 polls
+            _elapsed = 0
+            for _ in range(_max_wait // _poll_interval + 1):
+                _time.sleep(_poll_interval)
+                _elapsed += _poll_interval
+                try:
+                    _st = media.check_video_task(
+                        cfg["base"], cfg["key"], _task, cfg["proxy"],
+                        model_name=_model_name)
+                except Exception:
+                    _st = {"status": "error", "error": "poll failed"}
+                _status = _st.get("status", "")
+                if _status in ("completed", "succeed", "succeeded"):
+                    _url = _st.get("url", "")
+                    result["url"] = _url  # write back so the handler sees the polled URL
+                    break
+                if _status in ("failed", "error"):
+                    return {"ok": False, "code": "video_task_failed",
+                            "error": _st.get("error", "video task failed")}
+            if not _url:
+                result["note"] = (f"Видео ещё генерируется (задача {_task}, дождались {_elapsed}s). "
+                                  "Повторите запрос или заберите готовый файл позже.")
+        return result
+
+    result = await asyncio.to_thread(_gen_and_wait)
     # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
     if result.get("ok"):
         _url = result.get("url", "")
@@ -363,7 +402,16 @@ async def _handle_generate_video(prompt: str = "", aspect_ratio: str = "9:16", d
                                "note": result.get("note", "")}, ensure_ascii=False)
         return json.dumps({"type": "media", "kind": "video", "data": "",
                            "task_id": _task, "url": "",
-                           "note": result.get("note", "Видео генерируется (задача создана)")}, ensure_ascii=False)
+                           "note": result.get("note", "Видео генерируется (задача создана)")},
+                          ensure_ascii=False)
+        if _url:
+            return json.dumps({"type": "media", "kind": "video", "data": _url,
+                               "url": _url, "task_id": _task,
+                               "note": result.get("note", "")}, ensure_ascii=False)
+        return json.dumps({"type": "media", "kind": "video", "data": "",
+                           "task_id": _task, "url": "",
+                           "note": result.get("note", "Видео генерируется (задача создана)")},
+                          ensure_ascii=False)
     else:
         return json.dumps({"type": "error", "error": result.get("error", "unknown"),
                            "code": result.get("code", "")}, ensure_ascii=False)

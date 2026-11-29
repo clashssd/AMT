@@ -2942,8 +2942,13 @@ function showTaskEvent(idx) {
             : isPlanStep ? `${planTool} → ${planStatus}`
             : isPlanAny ? e.tag
             : e.tag;
+        const rawDetail = e.detail || '';
         const inputHtml = isExpandable
-            ? `<div class="td-step-input" style="display:none"><pre class="td-code">${escapeHtml(fmtKvDetail(e.detail))}</pre></div>`
+            ? `<div class="td-step-input" style="display:none">
+                   <div class="td-step-detail-label">Детали</div>
+                   <pre class="td-code">${escapeHtml(rawDetail)}</pre>
+                   ${e.detail ? `<div class="td-step-detail-label" style="margin-top:8px">Форматировано</div><pre class="td-code td-code-formatted">${escapeHtml(fmtKvDetail(e.detail))}</pre>` : ''}
+               </div>`
             : '';
         pipelineSteps.push(
             `<div class="td-pipeline-step" data-step="${stepNum}">
@@ -2960,6 +2965,20 @@ function showTaskEvent(idx) {
     }
     const pipelineHtml = pipelineSteps.length
         ? `<div class="td-section"><div class="td-section-title">Pipeline</div><div class="td-pipeline">${pipelineSteps.join('')}</div></div>`
+        : '';
+
+    // --- All events (raw log) ---
+    const allEventsHtml = (t.events && t.events.length)
+        ? `<div class="td-section"><div class="td-section-title">Все события (${t.events.length})</div>
+             <div class="td-events-all">
+                 ${t.events.map((e, i) => `
+                     <div class="td-event-row" data-idx="${i}">
+                         <span class="td-event-time">${escapeHtml(e.time || '')}</span>
+                         <span class="td-event-tag ${e.tag === 'TOOL_USE' ? 'td-tag-tool' : (e.tag === 'TOOL_RESULT' ? 'td-tag-tool' : (e.kind === 'agent' ? 'td-tag-agent' : (e.kind === 'orch' ? 'td-tag-agent' : 'td-tag-chat')))}">${escapeHtml(e.tag || e.kind || 'event')}</span>
+                         <span class="td-event-detail">${escapeHtml(e.detail || '—')}</span>
+                     </div>`).join('')}
+             </div>
+         </div>`
         : '';
 
     // --- Agent/Key info ---
@@ -2982,6 +3001,7 @@ function showTaskEvent(idx) {
         </div>
         ${promptHtml}
         ${pipelineHtml}
+        ${allEventsHtml}
         <div class="td-meta">
             ${agentInfo}
             ${keyInfo}

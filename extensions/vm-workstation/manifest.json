@@ -1,0 +1,27 @@
+{
+  "name": "vm-workstation",
+  "version": "0.1.0",
+  "kind": ["tool", "process", "ui", "data", "event"],
+  "capabilities": ["registry", "process", "log", "config", "events"],
+  "provides": {
+    "tools": ["vm_provision","vm_start","vm_stop","vm_destroy","vm_exec","vm_read_file","vm_write_file","vm_screenshot","vm_snapshot","vm_restore","vm_list","vm_status"],
+    "providers": ["virt.qemu"],
+    "ui": ["page:vm-workstation"]
+  },
+  "permissions": {
+    "process": {
+      "spawn": ["qemu-system-x86_64"],
+      "atexit": true,
+      "caps": {"cpu": 2, "ram_gb": 2, "disk_gb": 8, "pool": 1}
+    },
+    "network": "nat",
+    "mount": "none"
+  },
+  "requires": {"engine": ">=1.1.0"},
+  "entry": "backend.py",
+  "frontend": "index.js",
+  "license": "MIT",
+  "publisher": "AMT",
+  "backend": true,
+  "coding": false
+}

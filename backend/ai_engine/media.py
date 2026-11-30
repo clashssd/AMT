@@ -1061,14 +1061,15 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
             return True
         return False
 
-    def _try_agnes_ref(client, ref_b64: str) -> dict:
+    def _try_agnes_ref(client, refs_b64: list) -> dict:
         # Agnes: image-to-image через extra_body (RAW base64 или публичный URL).
         # ВАЖНО: НЕ data-URI. Agnes-хаб валидирует extra_body.image как
         # «public http(s) URL or valid image base64» — data:-префикс (data:...)
         # считается невалидным б64 и даёт 400 «extra_body.image is not a valid
         # image base64». Передаём ЧИСТЫЙ base64 (без data:-префикса).
+        # BUG 1: extra_body.image — СПИСОК рефов (N картинок), не один.
         jbody = {"prompt": prompt, "size": size,
-                 "extra_body": {"image": [ref_b64], "response_format": "url"}}
+                 "extra_body": {"image": list(refs_b64), "response_format": "url"}}
         _eff_model = model or _FB_IMAGE_MODEL
         if _eff_model:
             jbody["model"] = _eff_model
@@ -1094,14 +1095,20 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
             parts.append(
                 f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}'
             )
-        parts.append(
-            f'--{boundary}\r\n'
-            f'Content-Disposition: form-data; name="image[]"; filename="ref.png"\r\n'
-            f'Content-Type: image/png\r\n\r\n'
-        )
-        head = "".join(parts).encode("utf-8")
-        tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
-        body = head + raw + tail
+        # BUG 1: N reference images — one `image[]` part per ref, in order.
+        # `raw` may be a single bytes (legacy) or a list of bytes (multi-ref).
+        _raws = list(raw) if isinstance(raw, (list, tuple)) else [raw]
+        _chunks = ["".join(parts).encode("utf-8")]
+        for _i, _r in enumerate(_raws):
+            _chunks.append((
+                f'--{boundary}\r\n'
+                f'Content-Disposition: form-data; name="image[]"; '
+                f'filename="ref{_i}.png"\r\n'
+                f'Content-Type: image/png\r\n\r\n'
+            ).encode("utf-8"))
+            _chunks.append(bytes(_r) if isinstance(_r, (bytes, bytearray)) else b"")
+        _chunks.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+        body = b"".join(_chunks)
         content_type = f"multipart/form-data; boundary={boundary}"
         return _parse_image_resp(client.post(f"{p['base']}/images/edits",
                                              headers={"Authorization": f"Bearer {p['key']}",
@@ -1123,7 +1130,7 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
                                               headers={"Authorization": f"Bearer {p['key']}"},
                                               json=jbody))
 
-    def _run_ref(client, raw: bytes, ref_b64: str) -> dict:
+    def _run_ref(client, raw, refs_b64: list) -> dict:
         # Provider-neutral retry loop: on transient upstream errors (5xx /
         # "Failed to reach upstream"), re-attempt the ref path (edits + agnes
         # extra_body) up to 5 times with backoff, so a hub blip (which can last
@@ -1131,40 +1138,42 @@ def generate_image_ref(base_url: str = "", api_key: str = "", model: str = "",
         # Non-transient errors return immediately.
         out = _try_edits(client, raw)
         if out.get("ok") is False and is_agnes:
-            out = _try_agnes_ref(client, ref_b64)
+            out = _try_agnes_ref(client, refs_b64)
         attempt = 1
         while out.get("ok") is False and _is_transient(out) and attempt < 5:
             attempt += 1
             time.sleep(3.0 * attempt)  # backoff: 6s, 9s, 12s, 15s (~42s window)
             out = _try_edits(client, raw)
             if out.get("ok") is False and is_agnes:
-                out = _try_agnes_ref(client, ref_b64)
+                out = _try_agnes_ref(client, refs_b64)
         return out
 
     try:
         with _client(proxy, timeout=300.0) as c:
             if ref_image_b64:
-                # Defensive: ref_image_b64 can arrive as str (normal) or bytes (rare).
-                # Normalize to a clean raw base64 string, stripping any data: prefix.
-                _ref_in = ref_image_b64
-                if isinstance(_ref_in, bytes):
-                    # Caller passed raw bytes — encode to base64.
-                    ref_image_b64 = base64.b64encode(_ref_in).decode("ascii")
-                else:
-                    # String: strip data: URI prefix if present.
-                    ref_image_b64 = _ref_in.strip()
-                    if ref_image_b64.startswith("data:"):
-                        # data:image/png;base64,<value> -> <value>
-                        _comma = ref_image_b64.find(",")
+                # BUG 1: ref_image_b64 may be a single str/bytes (legacy) or a LIST
+                # of str/bytes (multi-ref). Normalize each to a clean raw base64
+                # string, then build parallel lists: refs_b64 (for agnes
+                # extra_body.image) and raws (for OpenAI /images/edits multipart).
+                def _clean_one(ref_item) -> str:
+                    if isinstance(ref_item, (bytes, bytearray)):
+                        return base64.b64encode(bytes(ref_item)).decode("ascii")
+                    s = str(ref_item).strip()
+                    if s.startswith("data:"):
+                        # data:<mime>;base64,<value> -> <value>
+                        _comma = s.find(",")
                         if _comma != -1:
-                            ref_image_b64 = ref_image_b64[_comma + 1:]
+                            s = s[_comma + 1:]
                     # Remove any whitespace/newlines that could break b64decode.
-                    ref_image_b64 = "".join(ref_image_b64.split())
-                # Now ref_image_b64 is a clean raw base64 string.
-                raw = base64.b64decode(ref_image_b64)
-                # Чистый base64 (без data:-префикса) для agnes extra_body.image.
-                _clean_ref = ref_image_b64
-                out = _run_ref(c, raw, _clean_ref)
+                    return "".join(s.split())
+
+                _refs_in = ref_image_b64 if isinstance(ref_image_b64, (list, tuple)) else [ref_image_b64]
+                refs_b64 = [x for x in (_clean_one(r) for r in _refs_in) if x]
+                if not refs_b64:
+                    # No usable ref after normalization → treat as text2img.
+                    refs_b64 = []
+                raws = [base64.b64decode(x) for x in refs_b64]
+                out = _run_ref(c, raws, refs_b64)
                 if out.get("ok"):
                     return out
                 # Still transient after retries → hub blip; surface it (don't

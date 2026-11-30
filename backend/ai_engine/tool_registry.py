@@ -128,6 +128,9 @@ class ToolRegistry:
                     pass
             elif typ == "string" and not isinstance(v, str):
                 v = str(v)
+            elif isinstance(typ, list) and "array" in typ and "string" in typ and not isinstance(v, (list, tuple)):
+                # Скоринг типа: одиночное значение → [value], чтобы handler принял list.
+                v = [v]
             out[k] = v
         # Дефолты для пропущенных (необязательных) параметров
         for k, d in defaults.items():
@@ -317,9 +320,10 @@ def _media_cfg(kind: str) -> dict:
     return {"base": base, "key": key, "model": model, "proxy": proxy}
 
 
-async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str = "", ref_image_b64: str = "") -> str:
+async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str = "", ref_image_b64: "str | list[str] | None" = None) -> str:
     """Генерация картинки (tool-calling). Ключ/адрес — из настроек; вызываем
-    media.generate_image/generate_image_ref с ИМЕННЫМИ аргументами (не dict!)."""
+    media.generate_image/generate_image_ref с ИМЕННЫМИ аргументами (не dict!).
+    ref_image_b64: одиночный b64 (str) или список (list[str]) для многореференсной i2i."""
     if not (prompt or "").strip():
         # Слабая модель вывезла tool-call без prompt — честный отказ, а не TypeError.
         return json.dumps({"type": "error", "code": "no_prompt",
@@ -339,12 +343,14 @@ async def _handle_generate_image(prompt: str = "", size: str = "1:1", model: str
             _size = f"{_px_w}x{_px_h}"
         except Exception:
             _size = "1024x1024"
-    if ref_image_b64:
+    _refs = ref_image_b64 if isinstance(ref_image_b64, (list, tuple)) else ([ref_image_b64] if ref_image_b64 else [])
+    _refs = [r for r in _refs if isinstance(r, str) and r.strip()]
+    if _refs:
         result = media.generate_image_ref(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
-                                          prompt, _size, ref_image_b64, cfg["proxy"])
+                                          prompt, _size, _refs, cfg["proxy"])
     else:
         result = media.generate_image(cfg["base"], cfg["key"], (model or cfg["model"] or "").strip(),
-                                      prompt, _size, cfg["proxy"])
+                                       prompt, _size, cfg["proxy"])
     # Фронтенд ожидает {type:'media', kind, data} или {type:'error', error}.
     # media.generate_* возвращает {ok, url|b64, mime} или {ok:false, code, error}.
     if result.get("ok"):
@@ -524,7 +530,7 @@ def register_native_tools(registry: ToolRegistry) -> None:
                 "prompt": {"type": "string", "description": "Text prompt for the image"},
                 "size": {"type": "string", "description": "Aspect ratio, e.g. 1:1, 16:9", "default": "1:1"},
                 "model": {"type": "string", "description": "Optional model override"},
-                "ref_image_b64": {"type": "string", "description": "Optional reference image (base64) for style transfer"},
+                "ref_image_b64": {"type": ["string", "array"], "items": {"type": "string"}, "description": "Optional reference image(s) (base64). Single string or array of base64 strings for multi-reference style/content transfer."},
             },
             "required": ["prompt"],
         },

@@ -5753,14 +5753,16 @@ async function renderGenInChat(item, hostEl) {
     const post = async (body) => fetch(`${API_BASE}/api/media/generate`, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
     }).then(r => r.json());
-    // Если к сообщению был приложен файл — передаём первый image/видео-файл
-    // в генерацию как ref_image_b64 (для вида image/video). Читает через
-    // readFileAsBase64 (уже есть). Возвращает Promise<б64|''>.
-    const attachedRefB64 = () => {
-        if (!/^(image|video)$/.test(kind)) return Promise.resolve('');
-        const att = _lastChatAttachments.find(a => a && a.file && /^image\//.test(a.type || ''));
-        if (!att) return Promise.resolve('');
-        return readFileAsBase64(att.file).catch(() => '');
+    // Если к сообщению были приложены файлы — передаём ВСЕ image-файлы
+    // в генерацию как массив ref_image_b64 (для вида image/video).
+    // Возвращает Promise<б64-список|''> (пустая строка = без референсов).
+    const attachedRefB64 = async () => {
+        if (!/^(image|video)$/.test(kind)) return '';
+        const imgs = _lastChatAttachments.filter(a => a && a.file && /^image\//.test(a.type || ''));
+        if (!imgs.length) return '';
+        const refs = await Promise.all(imgs.map(a => readFileAsBase64(a.file).catch(() => '')));
+        const clean = refs.filter(r => r && r.length > 0);
+        return clean.length ? clean : '';
     };
     if (kind === 'image') {
         wrap.innerHTML = '<div class="gen-loading-card"><div class="gen-spinner"></div><div class="gen-loading-text"><div class="gen-loading-label">Генерирую изображение</div><div class="gen-loading-bar"><div class="gen-loading-bar-fill"></div></div></div></div>';
@@ -5769,8 +5771,10 @@ async function renderGenInChat(item, hostEl) {
         let _p = 0;
         const _prog = setInterval(() => { _p = Math.min(_p + Math.random() * 15 + 5, 92); if (_bar) _bar.style.width = _p + '%'; }, 800);
         const ref = await attachedRefB64();
+        const refField = (Array.isArray(ref) && ref.length) ? { ref_image_b64: ref } :
+                          (typeof ref === 'string' && ref) ? { ref_image_b64: ref } : {};
         const res = await post({ kind: 'image', prompt: item.prompt, size: '1024x1024', use_settings_key: true, save: true, paths: buildPathsObj(),
-                                 ...(ref ? { ref_image_b64: ref } : {}) });
+                                 ...refField });
         clearInterval(_prog);
         wrap.innerHTML = '';
         if (res.ok && (res.b64 || res.url)) {

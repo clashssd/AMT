@@ -1,5 +1,21 @@
 # История версий — AMT Chat
 
+> **P0 plugin platform** — новые capability-модули: `process_manager`, `provider_registry`, `event_bus`, `plugin_config`, `manifest_v2`. 9-руки scoped ctx, manifest v2 + ed25519 signing, safety-пол, fault-isolation. Эталоны: `vm-workstation` (QEMU + noVNC), `llm-local` (llama-server/ollama). 64 pytest + 8 node. `docs/PLUGINS.md`.
+
+## 1.2.0 — (2026-12-01)
+
+Новая платформа плагинов (P0 ядро):
+
+- **5 capability-модулей** в `backend/ai_engine/`: `process_manager.py` (spawn/exec/kill/reap, declared-binaries, caps, atexit), `provider_registry.py` (register/resolve/list_providers, swappable backends), `event_bus.py` (on/off/emit, fault isolation), `plugin_config.py` (plain JSON + Fernet-секреты, capability-gated, trace logging), `manifest_v2.py` (schema validation + ed25519 signing + engine compat)
+- **9-руки scoped ctx**: `tools`, `extensions_dir`, `registry`, `log`, `process`, `config`, `agents`, `providers`, `ui`, `events` — плагин получает только те руки, что объявил в `manifest.capabilities`
+- **Manifest v2**: `kind[]`, `capabilities[]`, `provides{tools,providers,ui}`, `permissions{process,network,mount}`, `requires.engine`, `signatures[]` (ed25519), `license`, `publisher`
+- **Safety-пол**: `network: nat|none`, `mount: none|ro`, `caps: cpu/ram_gb/disk_gb/pool`, только DECLARED бинарники, atexit-reaping, tool handler в try/except → JSON-ошибка
+- **Fault-isolation**: `init` ошибка → плагин пропускается; tool handler → JSON-ошибка модели; process crash → reap + on_exit callback
+- **Эталон 1 — `extensions/vm-workstation/`**: 12 `vm_*` инструментов (provision/start/stop/destroy/exec/read_file/write_file/screenshot/snapshot/restore/list/status), `virt.qemu` provider, noVNC canvas-shell (UI-заглушка), QGA-транспорт, NAT-сеть, pool ≤ 1
+- **Эталон 2 — `extensions/llm-local/`**: `generate_image_local`, `generate_video_local`, `media.local` provider, llama-server/ollama spawn, `mount: ro`, `network: none`
+- **Тесты**: 64 pytest (process_manager ×6, provider_registry ×8, event_bus ×7, plugin_config ×11, manifest_v2 ×13, vm_workstation ×10, llm_local ×8) + 8 node source-checks (`test_plugins_e2e.js`). `npm test` — 772 passed, 2 skipped.
+- **Документация**: `docs/PLUGINS.md` — архитектура, 9 рук, manifest v2, safety-пол, signing, secure data-channel, эталоны, платные плагины (P3–P4 spec)
+
 Краткая, читаемая история релизов. Технический детальный changelog для
 отдельных версий хранится в `backend/changelog.json` (используется
 автообновлением и экраном «Справка → Апдейты»). Формат — «версия: что

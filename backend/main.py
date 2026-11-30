@@ -6042,6 +6042,40 @@ async def filegen_preview(req: FilePreviewIn):
     html = filegen.preview_html(req.filetype, req.content, title=req.title)
     return {"status": "ok", "html": html}
 
+class FileSaveIn(BaseModel):
+    b64: str = ""
+    mime: str = ""
+    label: str = ""
+
+@app.post("/api/filegen/save")
+async def filegen_save(req: FileSaveIn):
+    """BUG 3: сохраняет AI-медиа (b64) в FILES_DIR и возвращает download_url.
+
+    Используется hover-иконкой «Скачать» на AI-картинках в чате: фронтенд
+    шлёт b64+mime, бэкенд пишет файл (media_*.png) и отдаёт /api/filegen/download.
+    """
+    import base64 as _b64
+    raw = (req.b64 or "").strip()
+    if not raw:
+        raise HTTPException(400, "b64 is empty")
+    if raw.startswith("data:") and "," in raw:
+        raw = raw.split(",", 1)[1]
+    ext = "png"
+    m = (req.mime or "").lower()
+    ext_map = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp",
+               "image/gif": "gif", "image/bmp": "bmp", "video/mp4": "mp4",
+               "audio/mpeg": "mp3", "audio/wav": "wav"}
+    ext = ext_map.get(m, ext)
+    try:
+        data = _b64.b64decode(raw)
+    except Exception:
+        raise HTTPException(400, "invalid base64")
+    os.makedirs(FILES_DIR, exist_ok=True)
+    name = f"media_{int(time.time()*1000)}_{(req.label or 'save').replace(' ', '_')}.{ext}"
+    with open(os.path.join(FILES_DIR, name), "wb") as f:
+        f.write(data)
+    return {"status": "ok", "filename": name, "download_url": f"/api/filegen/download/{name}"}
+
 @app.get("/api/filegen/download/{stored_name}")
 async def filegen_download(stored_name: str):
     safe = os.path.basename(stored_name).strip().replace("..", "")

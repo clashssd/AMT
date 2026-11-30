@@ -1830,11 +1830,16 @@ function renderMediaInText(container, text) {
                 frag.appendChild(a);
                 addMediaOpenBtn(frag, '▶ Прослушать', () => { if (window.openMediaOverlay) window.openMediaOverlay('audio', parts[i]); });
             } else {
+                // BUG 3: AI-картинки в чате — добавляем hover-иконку «Скачать».
+                const wrap = document.createElement('div');
+                wrap.className = 'media-img-wrap';
                 const img = document.createElement('img');
                 img.src = parts[i];
-                img.className = 'gen-inline-img';
+                img.className = 'gen-inline-img media-img-wrap-img';
                 img.addEventListener('click', () => { if (window.openMediaOverlay) window.openMediaOverlay('image', parts[i]); });
-                frag.appendChild(img);
+                wrap.appendChild(img);
+                addMediaHoverDownload(wrap, { url: parts[i] }, 'картинку');
+                frag.appendChild(wrap);
                 addMediaOpenBtn(frag, '🔍 Открыть', () => { if (window.openMediaOverlay) window.openMediaOverlay('image', parts[i]); });
             }
             container.appendChild(frag);
@@ -6179,9 +6184,59 @@ function b64ToDataUrl(b64, mime) {
     return `data:${mime || 'application/octet-stream'};base64,${clean}`;
 }
 
+// BUG 3: hover-иконка «Скачать» поверх AI-картинки в чате.
+// Создаёт .media-img-wrap-hover-btn внутри .media-img-wrap, видимую на :hover
+// (CSS в style.css). Клик → скачивает медиа (url) или сохраняет через backend
+// (b64 → POST /api/filegen/save) и открывает download_url.
+function addMediaHoverDownload(wrap, res, label) {
+    if (!wrap || !res) return;
+    const btn = document.createElement('button');
+    btn.className = 'media-img-wrap-hover-btn';
+    btn.type = 'button';
+    btn.title = `Скачать ${label}`;
+    btn.setAttribute('aria-label', `Скачать ${label}`);
+    // Иконка (Phosphor Light / тонкая линия) — скачивание (стрелка в лоток).
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+    btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        try {
+            if (res.b64) {
+                // Сохраняем на backend, затем открываем download_url.
+                const saveRes = await fetch(`${API_BASE}/api/filegen/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ b64: res.b64, mime: res.mime || '', label: label }),
+                }).then(r => r.json());
+                if (saveRes && saveRes.download_url) {
+                    _triggerDownload(saveRes.download_url, saveRes.filename || `amt-${label || 'media'}-${Date.now()}`);
+                    return;
+                }
+            }
+            // Прямой URL — скачиваем через <a download>.
+            if (res.url) {
+                _triggerDownload(res.url, res.filename || `amt-${label || 'media'}-${Date.now()}`);
+            }
+        } catch (e) {
+            if (typeof window.flashStatus === 'function') window.flashStatus('Не удалось скачать: ' + e.message);
+        }
+    });
+    wrap.appendChild(btn);
+}
+
+// Скачивает url во вложении-файл (через скрытый <a download>).
+function _triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || '';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 0);
+}
+
 // Добавляет кнопку «Скачать» под медиа-элементом в чате.
-function addMediaDownload(wrap, res, label) {
-    if (!res) return;
+function addMediaDownload(wrap, res, label) {    if (!res) return;
     const a = document.createElement('a');
     a.className = 'media-download-btn';
     a.textContent = '⬇ Скачать';

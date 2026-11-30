@@ -4756,6 +4756,52 @@ input[type="file"], input[type="file"].opt-input {
 }
 .gen-inline-audio { max-width: 320px; }
 
+/* BUG 3: AI-картинка в чате — обёртка + hover-иконка «Скачать» поверх. */
+.media-img-wrap {
+    position: relative;
+    display: inline-block;
+    max-width: 480px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.media-img-wrap-img {
+    max-width: 100%;
+    max-height: 220px;
+    display: block;
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), filter 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: transform;
+}
+.media-img-wrap:hover .media-img-wrap-img {
+    transform: scale(1.02);
+}
+.media-img-wrap-hover-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(5,5,5,0.55);
+    backdrop-filter: blur(8px);
+    color: var(--text-1, #fff);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.9);
+    transition: opacity 0.35s cubic-bezier(0.32,0.72,0,1),
+                transform 0.35s cubic-bezier(0.32,0.72,0,1),
+                background 0.2s ease;
+    z-index: 3;
+}
+.media-img-wrap:hover .media-img-wrap-hover-btn,
+.media-img-wrap-hover-btn:focus-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.media-img-wrap-hover-btn:hover {
+    background: var(--accent, #7c5cff);
+    border-color: var(--accent, #7c5cff);
+}
+
 /* Медиа-генерация: loading-карточка (spinner + прогресс) */
 .gen-loading-card {
     display: flex; align-items: center; gap: 12px;

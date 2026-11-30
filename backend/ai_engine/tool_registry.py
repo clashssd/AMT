@@ -28,10 +28,22 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, ToolDef] = {}
 
-    def register(self, tool: ToolDef) -> None:
-        if tool.name in self._tools:
-            raise ToolExecutionError(f"Duplicate tool name: {tool.name}")
-        self._tools[tool.name] = tool
+    def register(self, tool, name=None, description=None, parameters=None, handler=None, source="plugin") -> None:
+        """Register a tool.
+
+        Two call styles:
+          1. register(ToolDef(...))                    — native/programmatic
+          2. register(name, desc, params, handler, source=...) — plugin-style positional
+        """
+        if isinstance(tool, ToolDef):
+            td = tool
+        elif name is not None:
+            td = ToolDef(name=name, description=description or "", parameters=parameters or {}, handler=handler, source=source or "plugin")
+        else:
+            raise ValueError("register() requires either a ToolDef or (name, ...) positional args")
+        if td.name in self._tools:
+            raise ToolExecutionError(f"Duplicate tool name: {td.name}")
+        self._tools[td.name] = td
 
     def unregister_prefix(self, prefix: str) -> int:
         to_remove = [k for k in self._tools if k.startswith(prefix)]

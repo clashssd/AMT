@@ -2377,6 +2377,17 @@ async def chat(request: ChatRequest):
             # Используем оригинальный текст для display
             display_message = request.message
     
+    # F4: Emit 'request' event — plugins can gate their tools via on_request hook
+    try:
+        ext_loader.emit_request_event(
+            {"chat_mode": request.chat_mode or "general"},
+            {"chat_mode": request.chat_mode or "general",
+             "agent_id": request.agent_id,
+             "session": request.session_id}
+        )
+    except Exception:
+        pass  # fault isolation — never break the chat path
+
     result = await call_ai_api(
         request.message, request.history, request.settings,
         agent_id=request.agent_id, extra_skills=request.extra_skills,

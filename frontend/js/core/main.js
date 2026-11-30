@@ -1103,6 +1103,16 @@ async function regenerateMessage(idx) {
     const prevContent = target.content;
     target.content = '';
     target.pending = true;
+    // Сбрасываем медиа-состояние, чтобы [[GEN:...]] в НОВОМ ответе (а не в
+    // старом) привязались к этому сообщению, и ref-картинки из вложений
+    // пользователя передались в генерацию (BUG 4: «сделай фото» → переген).
+    lastAssistantMedia = [];
+    // Передаём вложения (dict-пути из _attPaths) как синтетические
+    // прикреплённые файлы, чтобы renderGenInChat.attachedRefB64 смог
+    // догрузить их с диска и передать в ref_image_b64.
+    _lastChatAttachments = (attDicts || [])
+        .filter(d => d && d.mime_type && /^image\//.test(d.mime_type) && d.path)
+        .map(d => ({ type: d.mime_type, _diskPath: d.path, filename: d.filename }));
     renderMessages(chat);
     // Ключ ��ожет быть в поле настроек ЛИБО в хранилище — проверяем как в sendMessage
     let reply = '';
@@ -1122,12 +1132,22 @@ async function regenerateMessage(idx) {
     setStatus('idle');
     const hasReply = (typeof reply === 'string' && reply && reply !== 'Ошибка соединения');
     if (hasReply) {
+        // Обрабатываем [[GEN:...]] в НОВОМ ответе — иначе «сделай фото» при
+        // перегенерации не догенерирует картинку (BUG 4). processGenTokens
+        // уберёт токены, догенерирует медиа и положит его в lastAssistantMedia.
+        await processGenTokens(reply);
+        // processGenTokens обновил content последнего assistant-сообщения в чате;
+        // берём свежий (очищенный от токенов) текст, а не сырой reply.
+        const fresh = chat.messages[chat.messages.length - 1];
+        const cleanReply = (fresh && fresh.role === 'assistant' && fresh.content) ? fresh.content : reply;
+        // Привязываем сгенерированное медиа к этому сообщению, чтобы пережить релоад.
+        if (lastAssistantMedia.length) target._media = lastAssistantMedia.slice();
         // Сохраняем предыдущий ответ в историю версий, чтобы стрелками можно было вернуться
         if (!target._versions) target._versions = [];
-        if (prevContent && prevContent !== reply) {
+        if (prevContent && prevContent !== cleanReply) {
             target._versions.push(prevContent);
         }
-        target.content = reply;
+        target.content = cleanReply;
         target._vIdx = 0; // показываем свежий ответ
     }
     target.pending = false;
@@ -1237,9 +1257,47 @@ async function saveMessageEdit() {
     }
     m._vIdx = 0; // show original version
     chat.updated_at = Date.now();
-    saveChats().then(() => { renderMessages(chat); });
-    closeMessageEdit();
-    flashStatus('Сообщение изменено');
+    // BUG 5: редактирование должно АВТО-запустить переответ (как нажатие
+    // «Отправить» ещё раз). Следующее сообщение (idx+1) — ответ ассистента на
+    // этот вопрос; если оно есть — перегенерируем его на новый текст/файлы.
+    // Если ответа ещё нет (вопрос последний) — отправляем запрос заново.
+    const editIdx = idx;
+    const nextMsg = chat.messages[editIdx + 1];
+    const shouldAutoResend = (nextMsg && nextMsg.role === 'assistant') ? 'regen' : 'send';
+    saveChats().then(async () => {
+        renderMessages(chat);
+        closeMessageEdit();
+        flashStatus('Сообщение изменено — перечитываю…');
+        if (isStreaming) { flashStatus('Дождитесь окончания текущего ответа'); return; }
+        if (shouldAutoResend === 'regen') {
+            await regenerateMessage(editIdx + 1);
+        } else {
+            // Ответа ещё не было — отправляем вопрос как новый (без дубля).
+            const um = chat.messages[editIdx];
+            const attDicts = (um._attPaths && um._attPaths.length) ? um._attPaths
+                : (um.files && um.files.length ? await resolveFileNamesToAttachments(um.files) : []);
+            _lastChatAttachments = (attDicts || [])
+                .filter(d => d && d.mime_type && /^image\//.test(d.mime_type) && d.path)
+                .map(d => ({ type: d.mime_type, _diskPath: d.path, filename: d.filename }));
+            lastAssistantMedia = [];
+            isStreaming = true;
+            setStatus('connecting');
+            let reply = '';
+            const historyForApi = chat.messages.slice(0, editIdx).map(x => ({ role: x.role, content: x.content }));
+            try {
+                try { reply = await streamViaWebSocket(um.content, historyForApi, currentAgentId, attDicts); }
+                catch (e) { reply = await fallbackRest(um.content, historyForApi, currentAgentId, attDicts); }
+            } catch { reply = 'Не удалось получить ответ.'; }
+            isStreaming = false;
+            setStatus('idle');
+            if (reply && reply !== 'Ошибка соединения') {
+                await processGenTokens(reply);
+                updateCurrentChatMessage(reply, 'assistant');
+            }
+            renderMessages(getCurrentChat());
+            saveChats();
+        }
+    });
 }
 // Файл к редактируемому сообщению
 function attachFileToEditingMessage(file) {
@@ -3446,6 +3504,25 @@ async function readFileAsBase64(file) {
         reader.onerror = reject;
         reader.readAsDataURL(file);
     });
+}
+
+// Читает файл с диска бэкенда (путь из _attPaths) в base64. Используется при
+// перегенерации/редактировании, когда в памяти нет объекта File (чистый
+// браузер, перезапуск) — файл уже лежит на диске, просто догружаем его.
+// Возвращает b64 или '' при ошибке.
+async function readDiskFileAsBase64(diskPath) {
+    if (!diskPath) return '';
+    try {
+        const res = await fetch(`${API_BASE}/api/files/${encodeURIComponent(diskPath)}`);
+        if (!res.ok) return '';
+        const blob = await res.blob();
+        return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result.split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    } catch { return ''; }
 }
 
 // ===== Model Test =====
@@ -5763,11 +5840,23 @@ async function renderGenInChat(item, hostEl) {
     // Возвращает Promise<б64-список|''> (пустая строка = без референсов).
     const attachedRefB64 = async () => {
         if (!/^(image|video)$/.test(kind)) return '';
+        // 1) In-memory File objects (original send) — read directly.
         const imgs = _lastChatAttachments.filter(a => a && a.file && /^image\//.test(a.type || ''));
-        if (!imgs.length) return '';
-        const refs = await Promise.all(imgs.map(a => readFileAsBase64(a.file).catch(() => '')));
-        const clean = refs.filter(r => r && r.length > 0);
-        return clean.length ? clean : '';
+        if (imgs.length) {
+            const refs = await Promise.all(imgs.map(a => readFileAsBase64(a.file).catch(() => '')));
+            const clean = refs.filter(r => r && r.length > 0);
+            if (clean.length) return clean;
+        }
+        // 2) Disk paths (regen/edit after reload) — download from /api/files.
+        // _lastChatAttachments may hold synthetic entries {type, _diskPath}
+        // built from _attPaths in regenerateMessage/saveMessageEdit.
+        const diskImgs = _lastChatAttachments.filter(a => a && /^image\//.test(a.type || '') && a._diskPath && !a.file);
+        if (diskImgs.length) {
+            const refs = await Promise.all(diskImgs.map(a => readDiskFileAsBase64(a._diskPath)));
+            const clean = refs.filter(r => r && r.length > 0);
+            if (clean.length) return clean;
+        }
+        return '';
     };
     if (kind === 'image') {
         wrap.innerHTML = '<div class="gen-loading-card"><div class="gen-spinner"></div><div class="gen-loading-text"><div class="gen-loading-label">Генерирую изображение</div><div class="gen-loading-bar"><div class="gen-loading-bar-fill"></div></div></div></div>';

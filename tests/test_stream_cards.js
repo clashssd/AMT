@@ -197,6 +197,7 @@ function buildScope() {
       return btn;
     },
     addMediaDownload() {},
+    addMediaHoverDownload() {},
     markdownToHtml(text) {
       // Minimal markdown-to-HTML for testing
       return String(text)
@@ -223,12 +224,12 @@ function buildScope() {
 function runInScope(fnSource, scope, fnNames) {
   const names = Array.isArray(fnNames) ? fnNames : [fnNames];
   const params = [
-    'document', 'escapeHtml', 'addMediaOpenBtn', 'addMediaDownload',
+    'document', 'escapeHtml', 'addMediaOpenBtn', 'addMediaDownload', 'addMediaHoverDownload',
     'MEDIA_URL_RE', 'b64ToDataUrl', 'window', 'Node', 'scrollToBottom', 'scrollToBottomIfNear', 'flashStatus',
     'markdownToHtml',
   ];
   const args = [
-    scope.document, scope.escapeHtml, scope.addMediaOpenBtn, scope.addMediaDownload,
+    scope.document, scope.escapeHtml, scope.addMediaOpenBtn, scope.addMediaDownload, scope.addMediaHoverDownload,
     scope.MEDIA_URL_RE, scope.b64ToDataUrl, scope.window, scope.Node,
     scope.scrollToBottom, scope.scrollToBottomIfNear, scope.flashStatus, scope.markdownToHtml,
   ];
@@ -420,7 +421,18 @@ t('setBotContent renders inline image for .png URLs', () => {
 
   setBotContent(msgEl, 'Image: https://cdn.example.com/pic.png');
 
-  const imgs = contentEl.children.filter(c => c.nodeType === 1 && c.tagName === 'IMG');
+  // BUG 3: IMG is now inside .media-img-wrap, not a direct child of contentEl.
+  // Search all descendants (mock DOM: recursive children walk).
+  function findAllImgs(node) {
+    const out = [];
+    for (const c of (node.children || [])) {
+      if (c.nodeType !== 1) continue;
+      if (c.tagName === 'IMG') out.push(c);
+      out.push(...findAllImgs(c));
+    }
+    return out;
+  }
+  const imgs = findAllImgs(contentEl);
   assert.strictEqual(imgs.length, 1, 'Should create inline img element');
   assert.strictEqual(imgs[0].src, 'https://cdn.example.com/pic.png');
 });

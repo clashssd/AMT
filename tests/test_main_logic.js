@@ -84,11 +84,20 @@ function runRegen(messages, assistantIdx) {
     // observe the user message / history it would resend, without a real network.
     const runner = new Function('getCurrentChat', 'streamViaWebSocket', 'fallbackRest',
         'currentAgentId', 'isStreaming', 'setStatus', 'flashStatus', 'renderMessages', 'saveChats',
+        'processGenTokens', 'lastAssistantMedia', '_lastChatAttachments', 'resolveFileNamesToAttachments',
         fnSrc + '\nreturn regenerateMessage;');
     const chat = { messages: JSON.parse(JSON.stringify(messages)) };
     const fakeStream = async (userText, historyForApi, agentId, attachments) => {
         captured = { userText, historyForApi: historyForApi.map(m => m.content), agentId };
         return 'NEW_REPLY';
+    };
+    // processGenTokens: in the real app it updates the last assistant message's content
+    // (strips [[GEN:...]] tokens, generates media, stores in lastAssistantMedia).
+    // In the test we simulate it by setting the TARGET assistant msg content to 'NEW_REPLY'
+    // so cleanReply picks it up.
+    const fakeProcessGen = async (reply) => {
+        // Simulate: processGenTokens updates the target (regenerated) assistant message
+        chat.messages[assistantIdx].content = 'NEW_REPLY';
     };
     // Provide every global the sliced function body references.
     const regen = runner(
@@ -100,7 +109,11 @@ function runRegen(messages, assistantIdx) {
         () => {},                         // setStatus
         () => {},                         // flashStatus
         () => {},                         // renderMessages
-        async () => {}                    // saveChats
+        async () => {},                  // saveChats
+        fakeProcessGen,                  // processGenTokens (simulates updating last assistant msg)
+        [],                               // lastAssistantMedia
+        [],                               // _lastChatAttachments
+        async (files) => []              // resolveFileNamesToAttachments → []
     );
     return regen(assistantIdx).then(() => ({ captured, chat }));
 }

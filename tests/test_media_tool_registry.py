@@ -119,7 +119,8 @@ def test_generate_image_ref_passes_string_base_url_and_ref(monkeypatch):
     import json
     json.loads(out)
     assert isinstance(captured["base_url"], str)
-    assert captured["ref"] == "REFDATA"
+    # BUG 1: single string ref is normalized to a list before generate_image_ref
+    assert captured["ref"] == ["REFDATA"]
 
 
 def test_media_cfg_reloads_when_key_empty(monkeypatch):

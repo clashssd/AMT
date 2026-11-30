@@ -1136,10 +1136,10 @@ async function regenerateMessage(idx) {
         // перегенерации не догенерирует картинку (BUG 4). processGenTokens
         // уберёт токены, догенерирует медиа и положит его в lastAssistantMedia.
         await processGenTokens(reply);
-        // processGenTokens обновил content последнего assistant-сообщения в чате;
-        // берём свежий (очищенный от токенов) текст, а не сырой reply.
-        const fresh = chat.messages[chat.messages.length - 1];
-        const cleanReply = (fresh && fresh.role === 'assistant' && fresh.content) ? fresh.content : reply;
+        // processGenTokens обновил content ТАРГЕТА (перегенерированного сообщения);
+        // берём свежий (очищенный от токенов) текст из target, а не из последнего
+        // сообщения в массиве (которым target может не быть при regen раннего msg).
+        const cleanReply = (target.role === 'assistant' && target.content) ? target.content : reply;
         // Привязываем сгенерированное медиа к этому сообщению, чтобы пережить релоад.
         if (lastAssistantMedia.length) target._media = lastAssistantMedia.slice();
         // Сохраняем предыдущий ответ в историю версий, чтобы стрелками можно было вернуться

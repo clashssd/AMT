@@ -29,8 +29,10 @@ t('attachedRefB64() возвращает массив b64 (Promise.all), не о
     'должен Promise.all по всем file → массив b64');
   assert.ok(mainJs.includes('const clean = refs.filter(r => r && r.length > 0);'),
     'должен отфильтровать пустые b64');
-  assert.ok(mainJs.includes("return clean.length ? clean : '';"),
-    'должен вернуть массив (N) либо пустую строку (0)');
+  assert.ok(mainJs.includes('if (clean.length) return clean;'),
+    'должен вернуть массив (N) при наличии');
+  assert.ok(mainJs.includes("return '';"),
+    'должен вернуть пустую строку (0) когда refs нет');
 });
 
 // 3. POST /api/media/generate передаёт ref_image_b64 как массив при N>0

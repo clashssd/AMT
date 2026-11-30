@@ -4727,20 +4727,70 @@ async def delete_provider(provider_id: str):
     ok = providers_store.delete(provider_id)
     return {"status": "deleted" if ok else "not_found"}
 
+def _active_provider_media_defaults() -> dict:
+    """BUG 2: текущие медиа-модели, которые слой генерации реально использует.
+    Читает активный (global + per-kind) провайдер и возвращает effective
+    image/video/audio base+model. Фронтенд показывает это в дропдаунах,
+    чтобы «модель не пропала» после переключения провайдера."""
+    out = {"imageBaseUrl": "", "imageModel": "",
+           "videoBaseUrl": "", "videoModel": "",
+           "audioBaseUrl": "", "audioModel": ""}
+    try:
+        for kind, bkey, mkey in (("image", "imageBaseUrl", "imageModel"),
+                                  ("video", "videoBaseUrl", "videoModel"),
+                                  ("audio", "audioBaseUrl", "audioModel")):
+            p = providers_store.get_active(kind)
+            if not p:
+                p = providers_store.get_active()  # fallback global
+            if not p:
+                continue
+            out[bkey] = p.get("base_url", "") or out.get(bkey, "")
+            mkey_map = {"imageModel": "default_image_model", "videoModel": "default_video_model", "audioModel": "default_audio_model"}
+            out[mkey] = p.get(mkey_map[mkey], "") or p.get("model", "") or out.get(mkey, "")
+    except Exception:
+        pass
+    return out
+
+
+def _resync_active_provider_media_defaults() -> None:
+    """BUG 2: после переключения активного провайдера синхронизируем медиа-
+    модели из провайдера в server_settings, чтобы _media_cfg брал свежие
+    (не устаревшие) модели/базы и не падал 404 на старой модели."""
+    d = _active_provider_media_defaults()
+    # Заполняем только слоты, которые пользователь НЕ переопределил явно в
+    # settings.json (уважаем явные per-kind медиа-ключи из настроек).
+    if d.get("imageBaseUrl") and not server_settings.imageBaseUrl:
+        server_settings.imageBaseUrl = d["imageBaseUrl"]
+    if d.get("imageModel") and not server_settings.imageModel:
+        server_settings.imageModel = d["imageModel"]
+    if d.get("videoBaseUrl") and not server_settings.videoBaseUrl:
+        server_settings.videoBaseUrl = d["videoBaseUrl"]
+    if d.get("videoModel") and not server_settings.videoModel:
+        server_settings.videoModel = d["videoModel"]
+    if d.get("audioBaseUrl") and not server_settings.audioBaseUrl:
+        server_settings.audioBaseUrl = d["audioBaseUrl"]
+    if d.get("audioModel") and not server_settings.audioModel:
+        server_settings.audioModel = d["audioModel"]
+
+
 @app.post("/api/providers/{provider_id}/activate")
 async def activate_provider(provider_id: str):
     ok = providers_store.set_active(provider_id)
     if ok:
         server_settings.active_provider = provider_id
+        _resync_active_provider_media_defaults()
         persist_settings()
-    return {"status": "activated" if ok else "not_found", "activeId": providers_store.active_id}
+    return {"status": "activated" if ok else "not_found", "activeId": providers_store.active_id,
+            "mediaDefaults": _active_provider_media_defaults()}
 
 @app.post("/api/providers/deactivate")
 async def deactivate_provider():
     providers_store.clear_active()
     server_settings.active_provider = ""
+    _resync_active_provider_media_defaults()
     persist_settings()
-    return {"status": "deactivated", "activeId": providers_store.active_id}
+    return {"status": "deactivated", "activeId": providers_store.active_id,
+            "mediaDefaults": _active_provider_media_defaults()}
 
 @app.post("/api/providers/{provider_id}/activate/{kind}")
 async def activate_provider_kind(provider_id: str, kind: str):
@@ -4748,7 +4798,11 @@ async def activate_provider_kind(provider_id: str, kind: str):
     if kind not in ("image", "video", "audio"):
         raise HTTPException(400, "kind must be image, video, or audio")
     ok = providers_store.set_active_kind(kind, provider_id)
-    return {"status": "activated" if ok else "not_found", "activeByKind": providers_store.active_by_kind}
+    if ok:
+        _resync_active_provider_media_defaults()
+        persist_settings()
+    return {"status": "activated" if ok else "not_found", "activeByKind": providers_store.active_by_kind,
+            "mediaDefaults": _active_provider_media_defaults()}
 
 @app.post("/api/providers/deactivate/{kind}")
 async def deactivate_provider_kind(kind: str):
@@ -4756,7 +4810,10 @@ async def deactivate_provider_kind(kind: str):
     if kind not in ("image", "video", "audio"):
         raise HTTPException(400, "kind must be image, video, or audio")
     providers_store.clear_active_kind(kind)
-    return {"status": "deactivated", "activeByKind": providers_store.active_by_kind}
+    _resync_active_provider_media_defaults()
+    persist_settings()
+    return {"status": "deactivated", "activeByKind": providers_store.active_by_kind,
+            "mediaDefaults": _active_provider_media_defaults()}
 
 # ===== МАССОВЫЙ ИМПОРТ АГЕНТОВ И СКИЛЛОВ (из файла/пачки) =====
 class ImportAgentsRequest(BaseModel):

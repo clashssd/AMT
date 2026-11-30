@@ -17,6 +17,25 @@
         if (typeof window.flashStatus === 'function') window.flashStatus(msg);
     }
 
+    // BUG 2: после переключения активного медиа-провайдера бэкенд возвращает
+    // свежие mediaDefaults (effective image/video/audio base+model). Обновляем
+    // поля настроек (imageModel/videoModel/audioModel + base), чтобы дропдаун
+    // не показывал устаревшую модель (404) после смены провайдера.
+    function _syncMediaDefaultsFromResponse(d) {
+        const md = (d && d.mediaDefaults) || {};
+        const setField = (id, v) => { const el = el(id); if (el && typeof v === 'string' && v) el.value = v; };
+        setField('imageBaseUrl', md.imageBaseUrl);
+        setField('imageModel', md.imageModel);
+        setField('videoBaseUrl', md.videoBaseUrl);
+        setField('videoModel', md.videoModel);
+        setField('audioBaseUrl', md.audioBaseUrl);
+        setField('audioModel', md.audioModel);
+        // Сохраняем синхронизированные значения в settings (если есть saveSettings).
+        if (typeof window.saveSettings === 'function') {
+            try { window.saveSettings(); } catch (e) { /* ignore */ }
+        }
+    }
+
     // SVG icon helper
     function providerIconSvg(iconName) {
         const safe = (iconName || 'custom').replace(/[^a-z0-9]/gi, '');
@@ -125,13 +144,13 @@
 
         // Bind global activate
         card.querySelector('[data-action="activate"]').onclick = () => {
-            if (p.id === activeId_) {
-                fetch(`${API_BASE}/api/providers/deactivate`, { method: 'POST' })
-                    .then(() => loadProvidersMedUI()).catch(() => _flash('Не удалось снять'));
-            } else {
-                fetch(`${API_BASE}/api/providers/${encodeURIComponent(p.id)}/activate`, { method: 'POST' })
-                    .then(() => loadProvidersMedUI()).catch(() => _flash('Не удалось активировать'));
-            }
+            const url = (p.id === activeId_)
+                ? `${API_BASE}/api/providers/deactivate`
+                : `${API_BASE}/api/providers/${encodeURIComponent(p.id)}/activate`;
+            fetch(url, { method: 'POST' })
+                .then(r => r.json())
+                .then(d => { _syncMediaDefaultsFromResponse(d); loadProvidersMedUI(); })
+                .catch(() => _flash('Не удалось переключить'));
         };
 
         // Bind per-kind activate toggles
@@ -142,7 +161,8 @@
                     ? `${API_BASE}/api/providers/${encodeURIComponent(p.id)}/activate/${kind}`
                     : `${API_BASE}/api/providers/deactivate/${kind}`;
                 fetch(url, { method: 'POST' })
-                    .then(() => loadProvidersMedUI())
+                    .then(r => r.json())
+                    .then(d => { _syncMediaDefaultsFromResponse(d); loadProvidersMedUI(); })
                     .catch(() => _flash('Ошибка активации'));
             };
         });

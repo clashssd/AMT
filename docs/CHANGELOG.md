@@ -9,7 +9,20 @@
 
 ---
 
-## 1.1.48 — текущий (2026-11-30)
+## 1.1.49 — (2026-12-01)
+
+Пять багов (i2i мульти-реф, провайдер-резинк, скачивание AI-картинок, regen-медиа, edit-resend) + UI-аудит CSS-слоя:
+
+- **BUG 1 — мульти-реф i2i (N референс-картинок):** `generate_image_ref` теперь принимает массив референсов (`str | bytes | list`), `_try_edits` формирует N частей `image[]` multipart, `_try_agnes_ref` передаёт все N в `extra_body.image`. Frontend `attachedRefB64()` собирает **все** image-attachment'ы (не только первый). Tool schema: `ref_image_b64` — `["string","array"]`.
+- **BUG 2 — пропадающая модель после смены провайдера:** backend `_resync_active_provider_media_defaults()` + `_active_provider_media_defaults()` вызываются в 4 endpoint'ах activate/deactivate (global + per-kind), возвращают `mediaDefaults`; frontend `_syncMediaDefaultsFromResponse()` обновляет поля image/video/audio URL+model и перезохраняет settings.
+- **BUG 3 — кнопка «Скачать» на AI-картинках:** `renderMediaInText` обёртывает каждую AI-картинку в `.media-img-wrap` + hover-иконка «Скачать» (Phosphor-thin-line SVG). Backend: новый endpoint `POST /api/filegen/save` (b64 → disk → `download_url`).
+- **BUG 4 — regeneration не пересылает файл:** `regenerateMessage` сбрасывает `lastAssistantMedia`, восстанавливает `_lastChatAttachments` из `_attPaths` (disk-файлы через новый `readDiskFileAsBase64`), вызывает `processGenTokens` на новом ответе, обновляет `target._media`.
+- **BUG 5 — edit не авто-пересылает:** `saveMessageEdit` после сохранения определяет `shouldAutoResend` ('regen' если след. msg — assistant; 'send' иначе) и автоматически триггерит новый ответ AI.
+- **UI-аудит CSS:** новый слой `ui-audit.css` — unified motion (`cubic-bezier(0.32,0.72,0,1)`), empty-state placeholders, hover/focus/disabled polish, loading spinner + skeleton, responsive guardrails (768/375), scroll-reveal stagger, `prefers-reduced-motion`.
+- **Fix `cleanReply`:** при regeneration не последней assistant-сообщения `cleanReply` читал последнюю в массиве — теперь читает `target` (конкретное сообщение).
+- Тесты: 6 pytest + 3 node (BUG 1), 3 pytest + 2 node (BUG 2), 4 pytest + 3 node (BUG 3), 5 node + 3 pytest (BUG 4/5). `npm test` — 707 pytest + 17 node groups, все зелёные.
+
+## 1.1.48 — (2026-11-30)
 
 Медиа в чате: фикс исчезновения медиа-карточек после стриминга:
 

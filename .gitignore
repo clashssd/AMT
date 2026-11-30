@@ -32,6 +32,7 @@ AMT Chat *.zip
 
 # Runtime data (per-user; in frozen desktop mode these live under %APPDATA%\AMT Chat\)
 backend/logs/
+backend/_debug.log
 backend/chats/
 backend/files/
 backend/projects_current.json

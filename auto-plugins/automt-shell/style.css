@@ -1,0 +1,228 @@
+/* AutoMT shell — Ethereal Glass + Asymmetrical Bento (high-end-visual-design) */
+:root {
+  --automt-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --automt-void: #050505;
+}
+
+.automt-body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--automt-void);
+  color: #f4f4f5;
+  font-family: "Geist", "Clash Display", "Plus Jakarta Sans", system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Radial mesh gradient (Ethereal Glass) — fixed, pointer-events-none */
+.automt-mesh {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 18% 8%, rgba(124, 92, 255, 0.22), transparent 60%),
+    radial-gradient(50% 45% at 85% 18%, rgba(16, 185, 129, 0.16), transparent 62%),
+    radial-gradient(45% 40% at 60% 95%, rgba(59, 130, 246, 0.14), transparent 60%);
+  filter: saturate(1.1);
+}
+
+.automt-main { position: relative; z-index: 1; }
+
+/* ---- Titlebar (frameless) ---- */
+.automt-titlebar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: rgba(5, 5, 5, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.automt-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.automt-brand-mark {
+  width: 22px; height: 22px;
+  border-radius: 7px;
+  background: conic-gradient(from 180deg, #7c5cff, #10b981, #3b82f6, #7c5cff);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.4);
+}
+.automt-brand-text {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.automt-titlebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.automt-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: #e4e4e7;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.5s var(--automt-ease);
+}
+.automt-tb-btn:hover {
+  background: rgba(255,255,255,0.08);
+  transform: translateY(-1px);
+}
+.automt-tb-btn:active { transform: scale(0.98); }
+.automt-tb-btn .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16,185,129,0.6);
+}
+
+/* ---- Bento grid (asymmetrical) ---- */
+.automt-hero {
+  padding: 56px 40px 24px;
+}
+.automt-eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: #a78bfa;
+  background: rgba(124,92,255,0.1);
+  border: 1px solid rgba(124,92,255,0.2);
+}
+.automt-hero h1 {
+  margin: 18px 0 10px;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  background: linear-gradient(120deg, #fff 30%, #c4b5fd 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.automt-hero p {
+  margin: 0;
+  max-width: 560px;
+  color: #a1a1aa;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.automt-bento {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+  padding: 28px 40px 64px;
+}
+
+/* Double-Bezel card (Doppelrand) */
+.automt-card {
+  border-radius: 26px;
+  padding: 10px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.07);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--automt-ease), transform 0.8s var(--automt-ease);
+}
+.automt-card.revealed { opacity: 1; transform: translateY(0); }
+.automt-card-core {
+  height: 100%;
+  border-radius: 18px;
+  padding: 26px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 190px;
+  transition: transform 0.5s var(--automt-ease), background 0.5s var(--automt-ease);
+}
+.automt-card:hover .automt-card-core {
+  transform: translateY(-3px);
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+}
+.automt-card.lg { grid-column: span 7; }
+.automt-card.sm { grid-column: span 5; }
+.automt-card .ic {
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  background: rgba(124,92,255,0.14);
+  border: 1px solid rgba(124,92,255,0.25);
+  color: #c4b5fd;
+  font-size: 20px;
+  font-weight: 600;
+}
+.automt-card h3 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.automt-card .desc { color: #a1a1aa; font-size: 14px; line-height: 1.55; }
+.automt-card .foot {
+  margin-top: auto;
+  display: flex; align-items: center; justify-content: space-between;
+  color: #71717a; font-size: 12px;
+}
+.automt-card .go {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,0.06);
+  transition: all 0.4s var(--automt-ease);
+}
+.automt-card:hover .go { background: rgba(124,92,255,0.25); color: #fff; transform: translateX(3px); }
+
+/* Button-in-Button arrow */
+.automt-cta {
+  display: inline-flex; align-items: center; gap: 12px;
+  margin-top: 8px;
+  padding: 12px 12px 12px 24px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #7c5cff, #6d4dff);
+  color: #fff; font-size: 15px; font-weight: 600;
+  cursor: pointer; border: none;
+  box-shadow: 0 12px 34px rgba(109,77,255,0.35);
+  transition: transform 0.4s var(--automt-ease), box-shadow 0.4s var(--automt-ease);
+}
+.automt-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 44px rgba(109,77,255,0.5); }
+.automt-cta:active { transform: scale(0.98); }
+.automt-cta .arr {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,0.16);
+}
+
+/* empty-state card (placeholder section) */
+.automt-card.empty .automt-card-core { justify-content: center; align-items: center; text-align: center; color:#71717a; }
+
+/* mobile */
+@media (max-width: 768px) {
+  .automt-bento { grid-template-columns: 1fr; padding: 20px; }
+  .automt-card.lg, .automt-card.sm { grid-column: 1 / -1; }
+  .automt-hero { padding: 40px 20px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .automt-card, .automt-tb-btn, .automt-cta, .automt-card-core { transition: none !important; opacity: 1; transform: none; }
+}

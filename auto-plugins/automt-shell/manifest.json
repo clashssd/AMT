@@ -1,0 +1,39 @@
+{
+  "name": "automt-shell",
+  "version": "1.0.0",
+  "description": "AutoMT — автоматизация: отдельные окна-разделы поверх AMT (сайты, браузер, ...). Корка (shell) — разделы добавляются как отдельные плагин-секции.",
+  "kind": ["ui", "event"],
+  "capabilities": ["ui", "windows", "events"],
+  "activation": ["startup"],
+  "provides": {
+    "tools": [],
+    "providers": [],
+    "ui": ["view:automt-shell"]
+  },
+  "contributes": {
+    "commands": [
+      {"id": "automt.open", "title": "AutoMT", "category": "AutoMT"}
+    ],
+    "menus": [
+      {"id": "main.menu.automt", "command": "automt.open"}
+    ],
+    "views": [
+      {"id": "automt-shell", "type": "page", "title": "AutoMT"}
+    ],
+    "configuration": [
+      {"key": "automt.window", "type": "string", "default": "automt", "description": "id окна AutoMT"}
+    ]
+  },
+  "permissions": {
+    "process": {"spawn": [], "atexit": false, "caps": {"cpu": 1, "ram_gb": 1, "disk_gb": 1, "pool": 1}},
+    "network": "none",
+    "mount": "none",
+    "sandbox": {"imports": []}
+  },
+  "requires": {"engine": ">=1.3.0"},
+  "entry": "backend.py",
+  "frontend": "index.js",
+  "license": "MIT",
+  "publisher": "amt",
+  "backend": false
+}

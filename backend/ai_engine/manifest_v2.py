@@ -156,7 +156,7 @@ def validate_manifest(manifest: dict) -> list[str]:
 
     # capabilities must be a list of strings from known set
     KNOWN_CAPS = {"registry", "process", "log", "config", "events",
-                  "providers", "ui", "agents", "secrets", "tools"}
+                  "providers", "ui", "agents", "secrets", "tools", "windows"}
     caps = manifest.get("capabilities", [])
     if isinstance(caps, list):
         for c in caps:

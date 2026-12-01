@@ -18,6 +18,11 @@ P0 capability-API (9 рук):
       "config", "agents", "providers", "ui", "events"
   }
   Плагин получает ТОЛЬКО руки, объявленные в manifest.capabilities (scoped grant).
+
+P1 AutoMT-каркас: два корня каталога.
+  - `extensions/`   — публичный каталог (виден в GET /api/extensions/list)
+  - `auto-plugins/` — платный/скрытый каталог (НЕ виден в публичном списке,
+    но активен и отдаёт contributes). Плагин "не светится" в общем доступе.
 """
 import os
 import json
@@ -67,8 +72,30 @@ def _extensions_dir() -> str:
     return os.path.join(os.path.dirname(__file__), "..", "..", "extensions")
 
 
+def _auto_plugins_dir() -> str:
+    """P1 AutoMT: отдельный каталог платных плагинов (auto-plugins/),
+    скрытый из публичного списка расширений. Override через AMT_AUTO_PLUGINS_DIR.
+    PyInstaller: _internal/auto-plugins; dev: ../.. /auto-plugins."""
+    import sys
+    if os.environ.get("AMT_AUTO_PLUGINS_DIR"):
+        return os.environ["AMT_AUTO_PLUGINS_DIR"]
+    if getattr(sys, "frozen", False):
+        return os.path.join(os.path.dirname(sys.executable), "_internal", "auto-plugins")
+    return os.path.join(os.path.dirname(__file__), "..", "..", "auto-plugins")
+
+
+def _scan_roots() -> list:
+    """P1 AutoMT: список пар (root_path, root_label) для сканирования плагинов.
+    extensions/ = публичный каталог; auto-plugins/ = платный/скрытый каталог."""
+    roots = [
+        (os.path.abspath(_extensions_dir()), "extensions"),
+        (os.path.abspath(_auto_plugins_dir()), "auto-plugins"),
+    ]
+    return [r for r in roots if os.path.isdir(r[0])]
+
+
 def extensions_root() -> str:
-    """Публичная обёртка: абсолютный путь к корневому каталогу расширений."""
+    """Публичная обёртка: абсолютный путь к публичному каталогу расширений."""
     return os.path.abspath(_extensions_dir())
 
 
@@ -202,12 +229,13 @@ def _call_extension_hook(ext_module, hook_name: str, *args) -> bool:
 
 
 def load_extensions() -> dict:
-    """Сканирует extensions/ и загружает все backend-расширения.
+    """Сканирует extensions/ и auto-plugins/ и загружает все backend-расширения.
 
     P0: каждый плагин получает scoped-ctx (9 рук по capabilities).
     Ф4: lifecycle hooks (init, on_request, on_session, on_shutdown).
     Ф5: manifest v2 validation + engine compatibility check.
     Ф8: ed25519 signature verification (if signatures present).
+    P1 AutoMT: два корня (extensions публичный + auto-plugins скрытый).
     Идемпотентно: второй вызов не повторяет init (кроме как при AMT_EXT_RELOAD=1).
     """
     global _LOADED
@@ -230,54 +258,64 @@ def load_extensions() -> dict:
 
 def _scan_manifests() -> None:
     """P1 cheap scan: register manifest metadata WITHOUT importing backend.py.
-    Populates _REGISTRY with activation state and feeds ProcessManager's
-    declared_binaries. Engine-compat (F5) and signature (F8) checks run here."""
-    ext_root = os.path.abspath(_extensions_dir())
-    if not os.path.isdir(ext_root):
-        logger.info("extensions: dir %s not found, skipping", ext_root)
+
+    Сканирует ОБА корня (extensions/ + auto-plugins/), тегит каждый реестр-вход
+    меткой "root" ("extensions" или "auto-plugins"). Заполняет declared_binaries
+    ProcessManager. Проверки engine-compat (F5) и подписи (F8) выполняются здесь.
+    Публичный каталог и скрытый каталог разделяются меткой root, чтобы
+    list_for_api() мог скрыть auto-plugins из общего списка.
+    """
+    roots = _scan_roots()
+    if not roots:
+        logger.info("extensions: no plugin roots found, skipping")
         return
 
     all_binaries: list[str] = []
     seen_names: set[str] = set()
-    for name in sorted(os.listdir(ext_root)):
-        ext_dir = os.path.join(ext_root, name)
-        if not os.path.isdir(ext_dir):
-            continue
-        manifest = _load_manifest(ext_dir)
-        if manifest is None:
-            continue
-        ext_name = manifest.get("name", name)
-        seen_names.add(ext_name)
-        activation = manifest.get("activation") or DEFAULT_ACTIVATION
 
-        errors = manifest_v2.validate_manifest(manifest)
-        if errors:
-            logger.warning("extensions: %s manifest errors: %s", ext_name, errors)
+    for root_path, root_label in roots:
+        for name in sorted(os.listdir(root_path)):
+            ext_dir = os.path.join(root_path, name)
+            if not os.path.isdir(ext_dir):
+                continue
+            manifest = _load_manifest(ext_dir)
+            if manifest is None:
+                continue
+            ext_name = manifest.get("name", name)
+            seen_names.add(ext_name)
+            activation = manifest.get("activation") or DEFAULT_ACTIVATION
 
-        req_engine = manifest.get("requires", {}).get("engine")
-        if req_engine and not manifest_v2.check_engine_compatibility(req_engine):
-            logger.warning("extensions: %s requires engine %s, current=%s — skipping",
-                           ext_name, req_engine, manifest_v2.ENGINE_VERSION)
+            errors = manifest_v2.validate_manifest(manifest)
+            if errors:
+                logger.warning("extensions: %s manifest errors: %s", ext_name, errors)
+
+            req_engine = manifest.get("requires", {}).get("engine")
+            if req_engine and not manifest_v2.check_engine_compatibility(req_engine):
+                logger.warning("extensions: %s requires engine %s, current=%s — skipping",
+                               ext_name, req_engine, manifest_v2.ENGINE_VERSION)
+                _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
+                                        "dir": ext_dir, "ok": False, "activated": False,
+                                        "activation": activation, "root": root_label,
+                                        "error": "engine_compat"}
+                continue
+
+            sigs = manifest.get("signatures", [])
+            if sigs and not any(manifest_v2.verify_signature(manifest, s) for s in sigs):
+                logger.error("extensions: %s signature verification FAILED — skipping", ext_name)
+                _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
+                                        "dir": ext_dir, "ok": False, "activated": False,
+                                        "activation": activation, "root": root_label,
+                                        "error": "bad_signature"}
+                continue
+
             _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
                                     "dir": ext_dir, "ok": False, "activated": False,
-                                    "activation": activation, "error": "engine_compat"}
-            continue
+                                    "activation": activation, "root": root_label}
+            proc_perms = manifest.get("permissions", {}).get("process", {})
+            if isinstance(proc_perms, dict):
+                all_binaries.extend(proc_perms.get("spawn", []))
 
-        sigs = manifest.get("signatures", [])
-        if sigs and not any(manifest_v2.verify_signature(manifest, s) for s in sigs):
-            logger.error("extensions: %s signature verification FAILED — skipping", ext_name)
-            _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
-                                       "dir": ext_dir, "ok": False, "activated": False,
-                                       "activation": activation, "error": "bad_signature"}
-            continue
-
-        _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
-                                 "dir": ext_dir, "ok": False, "activated": False,
-                                 "activation": activation}
-        proc_perms = manifest.get("permissions", {}).get("process", {})
-        if isinstance(proc_perms, dict):
-            all_binaries.extend(proc_perms.get("spawn", []))
-
+    # Drop stale registry entries that no longer exist on disk (any root).
     for ext_name in [k for k, v in _REGISTRY.items()
                      if k not in seen_names and not v.get("activated")]:
         _REGISTRY.pop(ext_name, None)
@@ -295,7 +333,10 @@ def _activate(ext_name: str) -> bool:
     has_backend = manifest.get("backend", False) or os.path.exists(os.path.join(ext_dir, "backend.py"))
     ok = False
     if has_backend:
-        ctx = _build_scoped_ctx(ext_name, manifest, os.path.abspath(_extensions_dir()))
+        # ext_root for the plugin's own data dir = its own catalog root
+        root = info.get("root") or "extensions"
+        ctx_root = os.path.abspath(_auto_plugins_dir()) if root == "auto-plugins" else os.path.abspath(_extensions_dir())
+        ctx = _build_scoped_ctx(ext_name, manifest, ctx_root)
         ok = _import_backend(ext_dir, ctx, manifest)
         if ok:
             def _shutdown_hook(ctx=ctx, name=ext_name):
@@ -308,7 +349,7 @@ def _activate(ext_name: str) -> bool:
             atexit.register(_shutdown_hook)
     info["ok"] = ok or not has_backend
     info["activated"] = True
-    logger.info("extensions: activated %s (ok=%s)", ext_name, info["ok"])
+    logger.info("extensions: activated %s (ok=%s, root=%s)", ext_name, info["ok"], info.get("root"))
     return ok
 
 
@@ -401,10 +442,20 @@ def set_enabled(name: str, enabled: bool) -> bool:
 
 
 def list_for_api() -> list:
-    """Публичный список для GET /api/extensions/list (с флагом enabled)."""
+    """Публичный список для GET /api/extensions/list (с флагом enabled).
+
+    P1 AutoMT: показывает ТОЛЬКО публичный каталог (root == "extensions").
+    Платный/скрытый каталог (auto-plugins) НЕ светится в общем списке —
+    плагин активен и отдаёт contributes, но не виден в каталоге.
+    Записи без метки root (старые P0/P1, до введения двух корней) трактуются
+    как публичные (root == "extensions") ради обратной совместимости.
+    """
     reg = get_registry()
     out = []
     for name, info in reg.items():
+        # Скрытый каталог (auto-plugins) исключается из публичного списка
+        if info.get("root") == "auto-plugins":
+            continue
         m = info.get("manifest", {})
         out.append({
             "name": name,
@@ -435,8 +486,9 @@ def list_with_root_for_api() -> dict:
 
 def collect_contributes() -> dict:
     """P1 WS3: aggregated declarative UI contribution points from all ACTIVATED
-    plugins that expose a `ui` hand. Returns {"commands": [...], "menus": [...],
-    "views": [...], "configuration": [...]} — each entry tagged with its plugin name.
+    plugins that expose a `ui` hand (Оба каталога, включая скрытый auto-plugins).
+    Returns {"commands": [...], "menus": [...], "views": [...], "configuration": [...]}
+    — каждый элемент помечен именем плагина.
     """
     from ai_engine.ui_contributes import UiContributes
     out = {"commands": [], "menus": [], "views": [], "configuration": []}
@@ -463,6 +515,10 @@ def remove_extension(name: str) -> dict:
     """Удаляет расширение: папку, запись состояния и запись в реестре.
 
     Returns: {"ok": bool, "error": str|None, "removed_dir": str|None}
+
+    P1 AutoMT: удаление разрешено только для публичного каталога
+    (root == "extensions"). Платный каталог (auto-plugins) защищён от
+    публичного удаления — его папка лежит за пределами публичного корня.
     """
     import shutil
     reg = get_registry()
@@ -470,8 +526,13 @@ def remove_extension(name: str) -> dict:
     if not info:
         return {"ok": False, "error": "Неизвестное расширение", "code": "not_found"}
 
+    # Скрытый каталог (auto-plugins) нельзя удалить через публичный API
+    if info.get("root") == "auto-plugins":
+        return {"ok": False, "error": "Платные плагины нельзя удалить из публичного каталога",
+                "code": "protected"}
+
     ext_dir = info.get("dir")
-    # Безопасность: только внутри корневого каталога расширений
+    # Безопасность: только внутри корневого каталога публичных расширений
     root = extensions_root()
     if ext_dir and os.path.abspath(ext_dir).startswith(os.path.abspath(root) + os.sep):
         try:

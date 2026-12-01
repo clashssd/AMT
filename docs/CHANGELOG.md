@@ -2,15 +2,15 @@
 
 > **P0 plugin platform** — новые capability-модули: `process_manager`, `provider_registry`, `event_bus`, `plugin_config`, `manifest_v2`. 9-руки scoped ctx, manifest v2 + ed25519 signing, safety-пол, fault-isolation. Эталоны: `vm-workstation` (QEMU + noVNC), `llm-local` (llama-server/ollama). 64 pytest + 8 node. `docs/PLUGINS.md`.
 
-## 1.4.1 — (2026-12-01)
+## 1.4.1 вЂ” (2026-12-01)
 
-### UI
-- Позиция кнопки AutoMT в тайтлбаре: перенесена из центра в **справа рядом с логотипом**, в стиле логотипа (цвет/шрифт = `.win-tb-title`). Класс `win-tb-automt`, скрыта по умолчанию, показывается `inline-flex` когда AutoMT установлен.
-- `docs/AUTOMT-DEV-GUIDE.md` — внутренняя dev-guide (архитектура window-manager, dev-loop без перебилда, добавление разделов/плагинов).
+### Platform
+- **window-manager** refinement: ui.windows IPC window:manage (open/show/hide/close) supports a separate frameless window for plugin UIs; main window id mtm.
+- **Dual-root plugin platform** hardened: extensions.py scans extensions/ + hidden uto-plugins/ catalog; list_for_api() keeps the public catalog clean, collect_contributes() aggregates both roots.
+- Plugin-platform dev-guide moved out of the public tree.
 
 ### Build
-- Пересборка `setup.exe` + `release.zip` под последние UI-изменения (кноп��а + dev guide).
-
+- Rebuilt setup.exe + elease.zip with the latest platform changes.
 ## 1.4.0 — (2026-12-01)
 
 P1 — доработка платформы плагинов (закрытие 3 архитектурных разрывов):
@@ -20,7 +20,7 @@ P1 — доработка платформы плагинов (закрытие 
 - **Декларативный UI (contributes)**: `backend/ai_engine/ui_contributes.py` — `UiContributes(manifest)` парсит `contributes` (commands/menus/views/configuration). Новый endpoint `GET /api/extensions/contributes` (агрегирует contributes всех активированных плагинов).
 - **window-manager capability**: `ui.windows` — IPC `window:manage` (open/show/hide/close) для отдельного окна; `preload.windowManage`; main window id `amtm`.
 - **security**: override `cross-spawn >= 7.1.0` (критичный CVE-2026-137199, GHSA-ghv9-86vm-4v8m).
-- Тесты: 796 pytest + 21 node-группа (новые: test_activation_events, test_sandbox, test_ui_contributes, test_p1_integration, test_automt_shell). `docs/PLUGINS.md` §P1.
+- Тесты: 796 pytest + 21 node-группа (новые: test_activation_events, test_sandbox, test_ui_contributes, test_p1_integration). `docs/PLUGINS.md` §P1.
 
 ## 1.3.0 — (2026-12-01)
 

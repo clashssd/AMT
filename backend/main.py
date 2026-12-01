@@ -7886,24 +7886,6 @@ if os.path.exists(FRONTEND_DIR):
             return FileResponse(f)
         return Response(status_code=404)
 
-    # AutoMT shell (P1/каркас): standalone page for the AutoMT managed window.
-    # Served from auto-plugins/automt-shell/index.html (hidden paid catalog root,
-    # NOT part of the public extensions/ catalog). Registered before StaticFiles
-    # mount so it wins over the catch-all.
-    _AUTOMT_SHELL_HTML = os.path.join(_app_root(), "auto-plugins", "automt-shell", "index.html")
-
-    @app.get("/automt")
-    async def automt_page():
-        if os.path.exists(_AUTOMT_SHELL_HTML):
-            return FileResponse(_AUTOMT_SHELL_HTML)
-        return Response(status_code=404, content='{"error":"automt shell not installed"}', media_type="application/json")
-
-    # AutoMT shell static assets (style.css / index.js) — served same-origin so the
-    # managed window can fetch them. Mount BEFORE the frontend catch-all.
-    _AUTOMT_SHELL_DIR = os.path.join(_app_root(), "auto-plugins", "automt-shell")
-    if os.path.isdir(_AUTOMT_SHELL_DIR):
-        app.mount("/automt-shell", StaticFiles(directory=_AUTOMT_SHELL_DIR, html=False), name="automt-shell")
-
     # Остаток (css/js/assets) отдаёт статика
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 

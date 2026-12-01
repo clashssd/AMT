@@ -325,30 +325,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (window.api && window.api.windowControl) window.api.windowControl('close');
     });
 
-    // AutoMT (сводный contributes из каталога auto-plugins): кнопка в тайтлбаре
-    // появляется только если плагин-корка AutoMT активен и вкладывает команду automt.open.
-    // Сам каталог auto-plugins скрыт из публичного списка расширений.
-    (function mountAutoMT() {
-        fetch(`${API_BASE}/api/extensions/contributes`)
-            .then(r => r.ok ? r.json() : null)
-            .then(d => {
-                if (!d) return;
-                const cmds = (d.commands || []);
-                const amt = cmds.find(c => c.id === 'automt.open');
-                if (!amt) return; // AutoMT не установлен
-                const btn = document.getElementById('winBtnAutoMT');
-                if (!btn) return;
-                btn.style.display = 'inline-flex';
-                btn.textContent = amt.title || 'AutoMT';
-                btn.addEventListener('click', () => {
-                    if (window.api && window.api.windowManage) {
-                        window.api.windowManage('open', { id: 'automt', url: '/automt' });
-                    }
-                });
-            })
-            .catch(() => { /* backend недоступен — без кнопки */ });
-    })();
-
     // Контекстное меню: закрыть при клике вне / Escape / скролле
     document.addEventListener('click', e => {
         if (ctxMenuEl && !ctxMenuEl.classList.contains('hidden') && !ctxMenuEl.contains(e.target)) hideCtxMenu();

@@ -303,6 +303,88 @@ function registerIpc(sidecar) {
     return { ok: true };
   });
 
+  /**
+   * П1/АutoMT — window-manager capability (ui.windows hand).
+   * Managed windows tracked by a plugin-provided `id` (e.g. "amtm", "automt").
+   * The main AMT window is registered by id "amtm" (done in main.js).
+   *
+   * Actions:
+   *   open(id, url, opts) — open a managed window (new BrowserWindow if not present)
+   *   show(id)            — show + focus an existing managed window
+   *   hide(id)            — hide a managed window
+   *   close(id)           — close a managed window (does NOT close other windows)
+   */
+  const _managedWindows = new Map(); // id -> BrowserWindow
+  ipcMain.handle('window:manage', async (event, action, opts = {}) => {
+    _checkSender(event);
+    const id = typeof opts.id === 'string' ? opts.id : '';
+    if (!id) return { ok: false, reason: 'id required' };
+
+    switch (action) {
+      case 'open': {
+        // "amtm" = the main window — never recreate it; just show/focus.
+        if (id === 'amtm') {
+          const main = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w._managedId);
+          if (main) { main.show(); main.focus(); return { ok: true, id }; }
+        }
+        let win = _managedWindows.get(id);
+        if (win && !win.isDestroyed()) {
+          win.show(); win.focus();
+          return { ok: true, id, reused: true };
+        }
+        const url = typeof opts.url === 'string' ? opts.url : '/';
+        const target = `http://127.0.0.1:${port()}${url.startsWith('/') ? url : '/' + url}`;
+        win = new BrowserWindow({
+          width: 1200,
+          height: 800,
+          minWidth: 900,
+          minHeight: 600,
+          title: opts.title || 'AMT',
+          frame: false,
+          autoHideMenuBar: true,
+          webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+          },
+        });
+        win._managedId = id; // tag so window:control/other handlers can identify it
+        _managedWindows.set(id, win);
+        win.on('closed', () => {
+          if (_managedWindows.get(id) === win) _managedWindows.delete(id);
+        });
+        await win.loadURL(target);
+        return { ok: true, id, windowId: win.id };
+      }
+      case 'show': {
+        if (id === 'amtm') {
+          const main = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w._managedId);
+          if (main) { main.show(); main.focus(); return { ok: true, id }; }
+        }
+        const win = _managedWindows.get(id);
+        if (win && !win.isDestroyed()) { win.show(); win.focus(); return { ok: true, id }; }
+        return { ok: false, reason: `window ${id} not open` };
+      }
+      case 'hide': {
+        const win = _managedWindows.get(id);
+        if (win && !win.isDestroyed()) { win.hide(); return { ok: true, id }; }
+        return { ok: false, reason: `window ${id} not found` };
+      }
+      case 'close': {
+        const win = _managedWindows.get(id);
+        if (win && !win.isDestroyed()) { win.close(); _managedWindows.delete(id); return { ok: true, id }; }
+        // "amtm" close = main window
+        if (id === 'amtm') {
+          const main = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w._managedId);
+          if (main) { main.close(); return { ok: true, id }; }
+        }
+        return { ok: false, reason: `window ${id} not found` };
+      }
+      default:
+        return { ok: false, reason: `unknown action ${action}` };
+    }
+  });
+
 
   /**
    * Фоновый поллинг: Electron main process каждые 0.5s проверяет

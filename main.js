@@ -83,6 +83,9 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  // AutoMT window-manager (P1): tag the main window as id "amtm" so plugin
+  // windows can show/close it via ctx.ui.windows / window.api.windowManage.
+  win._managedId = 'amtm';
 
   // Load the frontend from the backend URL so that window.location.origin
   // points to the Python server and all existing fetch() calls work unchanged.

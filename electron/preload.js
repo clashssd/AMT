@@ -53,6 +53,15 @@ contextBridge.exposeInMainWorld('api', {
   /** Закрыть встроенное browser-окно */
   closeBrowserWindow: (windowId) => ipcRenderer.invoke('web:closeBrowserWindow', windowId),
 
+  /**
+   * AutoMT window-manager (P1 capability ui.windows).
+   * action: 'open' | 'show' | 'hide' | 'close'
+   * opts:   { id, url?, title? }
+   * - id "amtm" = main AMT window (show/close it without touching plugin windows).
+   * - other ids = plugin managed windows (e.g. "automt").
+   */
+  windowManage: (action, opts) => ipcRenderer.invoke('window:manage', action, opts || {}),
+
   /** Открыть URL системным браузером (Firefox/Chrome/Edge или пользовательский путь) */
   openExternalBrowser: (url) => ipcRenderer.invoke('web:openExternalBrowser', url),
 

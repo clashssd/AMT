@@ -13,7 +13,6 @@ block_cipher = None
 _BACKEND_DIR = os.path.dirname(os.path.abspath(SPEC))
 _FRONTEND = os.path.join(_BACKEND_DIR, "..", "frontend")
 _EXTENSIONS = os.path.join(_BACKEND_DIR, "..", "extensions")
-_AUTO_PLUGINS = os.path.join(_BACKEND_DIR, "..", "auto-plugins")
 # Явный distpath: dist/amt-backend (root project). PyInstaller'овский COLLECT
 # игнорирует distpath в этом бандле, поэтому бандл реально лежит в root dist/.
 # electron-builder выводим в release/ (не в dist/), чтобы не коллизировать.
@@ -41,8 +40,6 @@ a = Analysis(
         (_FRONTEND, 'frontend'),
         # Расширения (manifest + js + py) -> _internal/extensions
         (_EXTENSIONS, 'extensions'),
-        # Платный/скрытый каталог auto-plugins (AutoMT shell) -> _internal/auto-plugins
-        (os.path.join(_BACKEND_DIR, '..', 'auto-plugins'), 'auto-plugins'),
         # Реестр slash-команд -> _internal/command_registry.json
         (os.path.join(_BACKEND_DIR, 'command_registry.json'), '.'),
         # Локальные Python-пакеты (ai_engine, rag_server, command_engine, logging_structured)

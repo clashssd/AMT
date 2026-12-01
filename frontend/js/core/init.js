@@ -337,9 +337,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const amt = cmds.find(c => c.id === 'automt.open');
                 if (!amt) return; // AutoMT не установлен
                 const btn = document.getElementById('winBtnAutoMT');
-                const wrap = document.getElementById('winTbCenter');
-                if (!btn || !wrap) return;
-                wrap.style.display = '';
+                if (!btn) return;
+                btn.style.display = 'inline-flex';
                 btn.textContent = amt.title || 'AutoMT';
                 btn.addEventListener('click', () => {
                     if (window.api && window.api.windowManage) {

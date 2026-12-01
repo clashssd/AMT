@@ -129,6 +129,28 @@ textarea:focus, input:focus, select:focus {
     letter-spacing: 0.5px;
 }
 .win-tb-icon { display: block; }
+/* AutoMT: справа от логотипа, в стиле заголовка (скрыта, пока JS не активирует) */
+.win-tb-automt {
+    -webkit-app-region: no-drag;
+    display: none;
+    align-items: center;
+    margin-left: 6px;
+    padding: 2px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.win-tb-automt:hover {
+    background: var(--glass-bg);
+    color: var(--text-bright, var(--text));
+}
 .win-tb-btns {
     position: relative;
     display: flex;

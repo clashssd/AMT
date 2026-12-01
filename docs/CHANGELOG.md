@@ -2,6 +2,26 @@
 
 > **P0 plugin platform** — новые capability-модули: `process_manager`, `provider_registry`, `event_bus`, `plugin_config`, `manifest_v2`. 9-руки scoped ctx, manifest v2 + ed25519 signing, safety-пол, fault-isolation. Эталоны: `vm-workstation` (QEMU + noVNC), `llm-local` (llama-server/ollama). 64 pytest + 8 node. `docs/PLUGINS.md`.
 
+## 1.4.0 — (2026-12-01)
+
+P1 — доработка платформы плагинов (закрытие 3 архитектурных разрывов):
+
+- **Ленивая активация (activation events)**: `manifest.activation` (event-строки `startup` / `tool:<n>` / `chat_mode:<m>` / `command:<id>` / `provider:<ns>`, default `["startup"]`). Loader разделяется на `_scan_manifests` (дёшево, без импорта backend) + `_activate` (импорт + init по событию) — старт не грузит все плагины сразу. `emit_request_event` активирует по `chat_mode` до emit.
+- **Sandbox (ограничение импортов)**: `backend/ai_engine/sandbox.py` — `SandboxedModule` + `SAFE_ALLOWLIST` (json/logging/dataclasses/typing/...), реэкз-код с ограниченым `__import__` (+`__builtins__`). Включается `manifest.permissions.sandbox` — без него legacy-плагины работают как раньше. Блокирует `os`/`subprocess`/`socket` и т.д.
+- **Декларативный UI (contributes)**: `backend/ai_engine/ui_contributes.py` — `UiContributes(manifest)` парсит `contributes` (commands/menus/views/configuration). Новый endpoint `GET /api/extensions/contributes` (агрегирует contributes всех активированных плагинов).
+- **window-manager capability**: `ui.windows` — IPC `window:manage` (open/show/hide/close) для отдельного окна; `preload.windowManage`; main window id `amtm`.
+- **security**: override `cross-spawn >= 7.1.0` (критичный CVE-2026-137199, GHSA-ghv9-86vm-4v8m).
+- Тесты: 796 pytest + 21 node-группа (новые: test_activation_events, test_sandbox, test_ui_contributes, test_p1_integration, test_automt_shell). `docs/PLUGINS.md` §P1.
+
+## 1.3.0 — (2026-12-01)
+
+P1: lazy activation + import sandbox + declarative UI contributes.
+
+- **Ленивая активация**: `manifest.activation` + разделение `load_extensions()` на `_scan_manifests` + `_activate` + `activate_on_event`.
+- **Sandbox**: `backend/ai_engine/sandbox.py` (ограничение `__import__`, SAFE_ALLOWLIST, opt-in через `permissions.sandbox`).
+- **Декларативный UI**: `backend/ai_engine/ui_contributes.py` + `GET /api/extensions/contributes`.
+- `docs/PLUGINS.md` §P1, 796 pytest + 21 node.
+
 ## 1.2.0 — (2026-12-01)
 
 Новая платформа плагинов (P0 ядро):

@@ -7724,6 +7724,14 @@ async def extensions_list():
     return ext_loader.list_with_root_for_api()
 
 
+@app.get("/api/extensions/contributes")
+async def extensions_contributes():
+    """P1 WS3: aggregated declarative UI contribution points from ACTIVATED plugins
+    (commands / menus / views / configuration). Frontend builds its palette, menus,
+    views and settings from this BEFORE running any plugin JS."""
+    return ext_loader.collect_contributes()
+
+
 @app.get("/api/extensions/coding")
 async def extensions_coding_list():
     """Coding-specific extensions (manifest.coding == true)."""

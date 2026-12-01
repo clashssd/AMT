@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.1.49-blue">
+  <img alt="version" src="https://img.shields.io/badge/version-1.2.0-blue">
   <img alt="license" src="https://img.shields.io/badge/license-Open%20Core%20(MIT)%7CProprietary-blue">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776AB">
@@ -190,11 +190,11 @@
 
 ## Быстрая установка (без сборки)
 
-Один файл — и всё готово. Скачайте `AMT Chat Setup 1.1.49.exe` из [GitHub Releases](https://github.com/clashssd/AMT/releases) и запустите инсталлятор. Не нужно устанавливать Python, Node.js или другие зависимости — всё уже включено.
+Один файл — и всё готово. Скачайте `AMT Chat Setup 1.2.0.exe` из [GitHub Releases](https://github.com/clashssd/AMT/releases) и запустите инсталлятор. Не нужно устанавливать Python, Node.js или другие зависимости — всё уже включено.
 
 После установки: **Настройки → Подключение** — введите API-ключ, начните чат.
 
-> **Windows SmartScreen** покажет предупреждение «не удалось проверить издателя» — это нормально: AMT Chat не подписан платным кодинг-сертификатом. Нажмите «Подробнее» → «Выполнить в любом случае». Либо запустите портативную копию `AMT Chat 1.1.49 portable (win-unpacked).exe` — она не проходит через NSIS и SmartScreen её не блокирует.
+> **Windows SmartScreen** покажет предупреждение «не удалось проверить издателя» — это нормально: AMT Chat не подписан платным кодинг-сертификатом. Нажмите «Подробнее» → «Выполнить в любом случае». Либо запустите портативную копию `AMT Chat 1.2.0 portable (win-unpacked).exe` — она не проходит через NSIS и SmartScreen её не блокирует.
 
 ### Как подключить (3 шага)
 

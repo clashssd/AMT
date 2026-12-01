@@ -38,6 +38,7 @@ from ai_engine.provider_registry import ProviderRegistry
 from ai_engine.event_bus import EventBus
 from ai_engine.plugin_config import PluginConfig
 from ai_engine import manifest_v2
+from ai_engine.manifest_v2 import DEFAULT_ACTIVATION
 
 _process_manager = ProcessManager(declared_binaries=[])
 _provider_registry = ProviderRegistry()
@@ -87,8 +88,12 @@ def _load_manifest(ext_dir: str) -> Optional[dict]:
         return None
 
 
-def _import_backend(ext_dir: str, ctx: dict):
+def _import_backend(ext_dir: str, ctx: dict, manifest: dict | None = None):
     """Загрузить backend.py расширения и вызвать init(ctx).
+
+    P1 WS2: if manifest declares permissions.sandbox, the plugin code runs
+    under a restricted __import__ (only SAFE_ALLOWLIST + declared imports).
+    P0 backward-compat: no permissions.sandbox -> normal import, unchanged.
 
     Returns True if loaded successfully. Stores the module and ctx in
     the registry entry for later hook access (on_request, on_shutdown).
@@ -104,7 +109,18 @@ def _import_backend(ext_dir: str, ctx: dict):
         return False
     module = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(module)
+        # P1 sandbox: opt-in via manifest.permissions.sandbox
+        from ai_engine import sandbox as _sb
+        sb = None
+        if manifest is not None and _sb.sandbox_enabled(manifest):
+            allowed = _sb.allowed_imports_from_manifest(manifest)
+            sb = _sb.SandboxedModule(allowed)
+            logger.info("extensions: sandbox ENABLED for %s (allowed=%s)",
+                        os.path.basename(ext_dir), allowed)
+        if sb is not None:
+            sb.run_module(module)
+        else:
+            spec.loader.exec_module(module)
         if hasattr(module, "init"):
             module.init(ctx)
         logger.info("extensions: loaded backend module for %s", os.path.basename(ext_dir))
@@ -164,7 +180,10 @@ def _build_scoped_ctx(ext_name: str, manifest: dict, ext_root: str) -> dict:
     if "providers" in caps:
         ctx["providers"] = _provider_registry
     if "ui" in caps:
-        ctx["ui"] = {}  # UI hand: registration of pages/widgets (frontend shell)
+        # P1 WS3: declarative UI hand — parses manifest.contributes so the
+        # frontend can build commands/menus/views/config without running plugin code.
+        from ai_engine.ui_contributes import UiContributes
+        ctx["ui"] = UiContributes(manifest)
     if "events" in caps:
         ctx["events"] = _event_bus
 
@@ -195,16 +214,31 @@ def load_extensions() -> dict:
     if _LOADED and not os.environ.get("AMT_EXT_RELOAD"):
         return _REGISTRY
 
+    _scan_manifests()
+    for ext_name, info in list(_REGISTRY.items()):
+        if info.get("activated"):
+            continue
+        activation = info.get("activation") or ["startup"]
+        if "startup" in activation:
+            _activate(ext_name)
+
+    _LOADED = True
+    logger.info("extensions: loaded %d manifest(s), %d activated",
+                len(_REGISTRY), sum(1 for i in _REGISTRY.values() if i.get("activated")))
+    return _REGISTRY
+
+
+def _scan_manifests() -> None:
+    """P1 cheap scan: register manifest metadata WITHOUT importing backend.py.
+    Populates _REGISTRY with activation state and feeds ProcessManager's
+    declared_binaries. Engine-compat (F5) and signature (F8) checks run here."""
     ext_root = os.path.abspath(_extensions_dir())
     if not os.path.isdir(ext_root):
         logger.info("extensions: dir %s not found, skipping", ext_root)
-        _LOADED = True
-        return _REGISTRY
+        return
 
-    # Build declared_binaries for ProcessManager from all manifests
     all_binaries: list[str] = []
-    manifests: dict[str, dict] = {}
-    manifest_dirs: dict[str, str] = {}
+    seen_names: set[str] = set()
     for name in sorted(os.listdir(ext_root)):
         ext_dir = os.path.join(ext_root, name)
         if not os.path.isdir(ext_dir):
@@ -213,77 +247,100 @@ def load_extensions() -> dict:
         if manifest is None:
             continue
         ext_name = manifest.get("name", name)
-        manifests[ext_name] = manifest
-        manifest_dirs[ext_name] = ext_dir
-        # Collect declared binaries for ProcessManager
-        proc_perms = manifest.get("permissions", {}).get("process", {})
-        if isinstance(proc_perms, dict):
-            all_binaries.extend(proc_perms.get("spawn", []))
-    _process_manager.declared_binaries = list(set(all_binaries))
+        seen_names.add(ext_name)
+        activation = manifest.get("activation") or DEFAULT_ACTIVATION
 
-    for ext_name, manifest in manifests.items():
-        ext_dir = manifest_dirs.get(ext_name, os.path.join(ext_root, ext_name))
-        # Ф5: manifest v2 validation
         errors = manifest_v2.validate_manifest(manifest)
         if errors:
             logger.warning("extensions: %s manifest errors: %s", ext_name, errors)
-            # Still load if basic fields are OK; log errors
-        # Ф5: engine compatibility
+
         req_engine = manifest.get("requires", {}).get("engine")
         if req_engine and not manifest_v2.check_engine_compatibility(req_engine):
             logger.warning("extensions: %s requires engine %s, current=%s — skipping",
-                          ext_name, req_engine, manifest_v2.ENGINE_VERSION)
+                           ext_name, req_engine, manifest_v2.ENGINE_VERSION)
             _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
-                                    "ok": False, "dir": ext_root}
+                                    "dir": ext_dir, "ok": False, "activated": False,
+                                    "activation": activation, "error": "engine_compat"}
             continue
-        # Ф8: ed25519 signature verification
+
         sigs = manifest.get("signatures", [])
-        if sigs:
-            sig_ok = False
-            for sig_b64 in sigs:
-                if manifest_v2.verify_signature(manifest, sig_b64):
-                    sig_ok = True
-                    break
-            if not sig_ok:
-                logger.error("extensions: %s signature verification FAILED — skipping", ext_name)
-                _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
-                                        "ok": False, "dir": ext_root, "error": "bad_signature"}
-                continue
+        if sigs and not any(manifest_v2.verify_signature(manifest, s) for s in sigs):
+            logger.error("extensions: %s signature verification FAILED — skipping", ext_name)
+            _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
+                                       "dir": ext_dir, "ok": False, "activated": False,
+                                       "activation": activation, "error": "bad_signature"}
+            continue
 
-        has_backend = manifest.get("backend", False)
-        ok = False
-        if has_backend:
-            # Ф1: scoped ctx (9 hands by capabilities)
-            ctx = _build_scoped_ctx(ext_name, manifest, ext_root)
-            ok = _import_backend(ext_dir, ctx)
-            # Ф4: register on_shutdown hook via atexit
-            if ok:
-                def _shutdown_hook(ctx=ctx, name=ext_name):
-                    # Call on_shutdown on all loaded modules
-                    for reg_name, reg_info in _REGISTRY.items():
-                        mod = reg_info.get("_module")
-                        if mod:
-                            _call_extension_hook(mod, "on_shutdown", ctx if reg_name == name else reg_info.get("_ctx", {}))
-                atexit.register(_shutdown_hook)
+        _REGISTRY[ext_name] = {"name": ext_name, "manifest": manifest,
+                                 "dir": ext_dir, "ok": False, "activated": False,
+                                 "activation": activation}
+        proc_perms = manifest.get("permissions", {}).get("process", {})
+        if isinstance(proc_perms, dict):
+            all_binaries.extend(proc_perms.get("spawn", []))
 
-        _REGISTRY[ext_name] = {
-            "name": ext_name,
-            "manifest": manifest,
-            "ok": ok or not has_backend,
-            "dir": ext_dir,
-        }
+    for ext_name in [k for k, v in _REGISTRY.items()
+                     if k not in seen_names and not v.get("activated")]:
+        _REGISTRY.pop(ext_name, None)
 
-    _LOADED = True
-    logger.info("extensions: loaded %d extension(s)", len(_REGISTRY))
-    return _REGISTRY
+    _process_manager.declared_binaries = list(set(all_binaries))
 
+
+def _activate(ext_name: str) -> bool:
+    """P1: import one extension's backend.py and run init(ctx). Fault-isolated."""
+    info = _REGISTRY.get(ext_name)
+    if not info or info.get("activated"):
+        return False
+    manifest = info["manifest"]
+    ext_dir = info["dir"]
+    has_backend = manifest.get("backend", False) or os.path.exists(os.path.join(ext_dir, "backend.py"))
+    ok = False
+    if has_backend:
+        ctx = _build_scoped_ctx(ext_name, manifest, os.path.abspath(_extensions_dir()))
+        ok = _import_backend(ext_dir, ctx, manifest)
+        if ok:
+            def _shutdown_hook(ctx=ctx, name=ext_name):
+                for reg_name, reg_info in _REGISTRY.items():
+                    mod = reg_info.get("_module")
+                    if mod:
+                        _call_extension_hook(
+                            mod, "on_shutdown",
+                            ctx if reg_name == name else reg_info.get("_ctx", {}))
+            atexit.register(_shutdown_hook)
+    info["ok"] = ok or not has_backend
+    info["activated"] = True
+    logger.info("extensions: activated %s (ok=%s)", ext_name, info["ok"])
+    return ok
+
+
+def activate_on_event(event_type: str, payload: dict | None = None) -> int:
+    """P1: lazily activate plugins whose activation list matches an event."""
+    payload = payload or {}
+    if event_type == "request":
+        mode = payload.get("chat_mode")
+        matched = [f"chat_mode:{mode}"] if mode else []
+    elif event_type == "tool":
+        matched = [f"tool:{payload.get('tool')}"]
+    elif event_type == "command":
+        matched = [f"command:{payload.get('command')}"]
+    elif event_type == "provider":
+        matched = [f"provider:{payload.get('namespace')}"]
+    else:
+        return 0
+    activated = 0
+    for ext_name, info in list(_REGISTRY.items()):
+        if info.get("activated") or info.get("error"):
+            continue
+        if not is_enabled(ext_name):
+            continue
+        activation = info.get("activation") or ["startup"]
+        if any(m in activation for m in matched):
+            if _activate(ext_name):
+                activated += 1
+    return activated
 
 def emit_request_event(ctx: dict, profile: dict):
-    """Ф4: Emit 'request' event before sending to the model.
-
-    Called from main.py after MCP lazy-register.
-    Each plugin's on_request hook is called (fault-isolated).
-    """
+    """P1: lazily activate chat_mode plugins, then emit 'request' event."""
+    activate_on_event("request", {"chat_mode": profile.get("chat_mode")})
     _event_bus.emit("request", ctx, profile)
 
 
@@ -364,6 +421,9 @@ def list_for_api() -> list:
             "provides": m.get("provides", {}),
             "license": m.get("license", ""),
             "publisher": m.get("publisher", ""),
+            # P1 activation
+            "activated": bool(info.get("activated", False)),
+            "activation": info.get("activation") or m.get("activation") or ["startup"],
         })
     return out
 
@@ -371,6 +431,32 @@ def list_for_api() -> list:
 def list_with_root_for_api() -> dict:
     """Список расширений + корневой каталог (для UI: показать путь)."""
     return {"extensions": list_for_api(), "dir": extensions_root()}
+
+
+def collect_contributes() -> dict:
+    """P1 WS3: aggregated declarative UI contribution points from all ACTIVATED
+    plugins that expose a `ui` hand. Returns {"commands": [...], "menus": [...],
+    "views": [...], "configuration": [...]} — each entry tagged with its plugin name.
+    """
+    from ai_engine.ui_contributes import UiContributes
+    out = {"commands": [], "menus": [], "views": [], "configuration": []}
+    for name, info in get_registry().items():
+        if not info.get("activated"):
+            continue
+        manifest = info.get("manifest") or {}
+        if "ui" not in set(manifest.get("capabilities", [])):
+            continue
+        # Prefer the live ctx.ui hand if present, else parse the manifest directly.
+        ctx = info.get("_ctx") or {}
+        ui = ctx.get("ui")
+        if not isinstance(ui, UiContributes):
+            ui = UiContributes(manifest)
+        blob = ui.all()
+        for key, entries in blob.items():
+            for e in entries:
+                e["plugin"] = name
+                out[key].append(e)
+    return out
 
 
 def remove_extension(name: str) -> dict:

@@ -122,7 +122,12 @@ OPTIONAL_FIELD_TYPES = {
     "signatures": list,
     "backend": bool,
     "coding": bool,
+    "activation": list,       # P1: list of activation events (default ["startup"])
+    "contributes": dict,       # P1: declarative UI (commands/menus/views/configuration)
 }
+
+# P1: default activation events (backward-compat — all plugins activate at startup)
+DEFAULT_ACTIVATION = ["startup"]
 
 
 def validate_manifest(manifest: dict) -> list[str]:

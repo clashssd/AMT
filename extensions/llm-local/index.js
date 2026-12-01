@@ -17,8 +17,8 @@
         if (container) {
           container.innerHTML =
             '<div style="padding:2rem;text-align:center;opacity:.6">' +
-            'Local LLM provider selection (placeholder)' +
-            '<br/><small>OLLAMA / llama-server</small>' +
+            'Local LLM model selection (placeholder)' +
+            '<br/><small>Choose model: OLLAMA / llama-server</small>' +
             '</div>';
         }
         return {

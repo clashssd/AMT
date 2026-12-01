@@ -21,6 +21,9 @@
     "electron": "^45.4.1",
     "electron-builder": "^25.1.8"
   },
+  "overrides": {
+    "cross-spawn": ">=7.1.0"
+  },
   "build": {
     "appId": "com.amt.chat",
     "productName": "AMT Chat",

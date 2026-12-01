@@ -2,6 +2,15 @@
 
 > **P0 plugin platform** — новые capability-модули: `process_manager`, `provider_registry`, `event_bus`, `plugin_config`, `manifest_v2`. 9-руки scoped ctx, manifest v2 + ed25519 signing, safety-пол, fault-isolation. Эталоны: `vm-workstation` (QEMU + noVNC), `llm-local` (llama-server/ollama). 64 pytest + 8 node. `docs/PLUGINS.md`.
 
+## 1.4.1 — (2026-12-01)
+
+### UI
+- Позиция кнопки AutoMT в тайтлбаре: перенесена из центра в **справа рядом с логотипом**, в стиле логотипа (цвет/шрифт = `.win-tb-title`). Класс `win-tb-automt`, скрыта по умолчанию, показывается `inline-flex` когда AutoMT установлен.
+- `docs/AUTOMT-DEV-GUIDE.md` — внутренняя dev-guide (архитектура window-manager, dev-loop без перебилда, добавление разделов/плагинов).
+
+### Build
+- Пересборка `setup.exe` + `release.zip` под последние UI-изменения (кноп��а + dev guide).
+
 ## 1.4.0 — (2026-12-01)
 
 P1 — доработка платформы плагинов (закрытие 3 архитектурных разрывов):

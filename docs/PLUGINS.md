@@ -138,6 +138,78 @@ Never in: `extensions_state.json`, `manifest.json`, `settings.json`, logs.
 - `permissions.process.spawn = [llama-server, ollama]`, caps `{cpu:4, ram_gb:8, disk_gb:32, pool:1}`
 - network=none, mount=ro
 
+## P1 — Lazy Activation, Sandbox, Declarative UI
+
+### 1. Activation events (lazy load)
+A plugin declares **when** its `backend.py` should be imported in `manifest.json`:
+
+```json
+"activation": ["startup"]
+```
+
+Event strings:
+- `"startup"` — load on engine boot (default, backward-compat)
+- `"chat_mode:<mode>"` — load when a chat request arrives with that `chat_mode`
+- `"tool:<toolname>"` — load on first use of a tool the plugin provides
+- `"command:<id>"` — load when a contributed command is invoked
+- `"provider:<namespace>"` — load when that provider namespace is resolved
+
+Default = `["startup"]`. A plugin that only activates on `chat_mode:vm` is NOT imported
+until the first matching request — startup stays fast even with many plugins.
+
+Loader split (`extensions.py`):
+- `_scan_manifests()` — cheap; registers manifest metadata for every plugin, runs
+  engine-compat + signature checks, but does NOT import `backend.py`.
+- `_activate(ext_name)` — imports `backend.py`, builds scoped ctx, calls `init(ctx)`.
+- `activate_on_event(event_type, payload)` — matches unactivated + enabled plugins
+  against the incoming event; activates matches; returns count.
+- `emit_request_event` calls `activate_on_event("request", {"chat_mode": ...})`
+  BEFORE emitting to the event bus.
+
+### 2. Sandbox (restricted imports)
+In-process Python plugins can still reach dangerous stdlib. When a manifest declares
+`permissions.sandbox`, the loader wraps the module import with a restricted
+`__import__` shim (`backend/ai_engine/sandbox.py`):
+
+- `SAFE_ALLOWLIST` — safe builtins the plugin may import even without declaring:
+  json, logging, dataclasses, typing, collections, abc, contextlib, functools,
+  itertools, enum, re, threading, queue, time, math, random, string, base64,
+  hashlib, hmac, binascii, copy.
+- Anything else (os, subprocess, shutil, pathlib, socket, ctypes, sys, urllib,
+  http.client) is BLOCKED unless the plugin lists it in
+  `manifest.permissions.sandbox.imports`.
+- P0 backward-compat: if `permissions.sandbox` is ABSENT, the sandbox is disabled and
+  the plugin imports normally (legacy plugins unchanged).
+- External binaries are ONLY spawned via `ctx.process` (ProcessManager); the sandbox
+  blocks `subprocess`/`os.system` in plugin code.
+- Data is ONLY read/written via `ctx.config` (PluginConfig); direct file access to
+  plugin files is discouraged.
+
+```json
+"permissions": {
+  "sandbox": { "imports": ["pathlib", "urllib.request"] }
+}
+```
+
+### 3. Declarative UI (contributes)
+A plugin declares UI structure in `manifest.contributes`; the engine exposes it before
+the plugin's JS runs. `backend/ai_engine/ui_contributes.py` parses it into
+`UiContributes` (commands / menus / views / configuration).
+
+```json
+"contributes": {
+  "commands":     [ {"id": "amtvm.provision", "title": "VM Provision", "category": "VM"} ],
+  "menus":        [ {"id": "chat.attachments", "command": "amtvm.provision"} ],
+  "views":        [ {"id": "vm-list", "type": "list", "title": "VM Pool"} ],
+  "configuration":[ {"key": "vm.defaultCpu", "type": "number", "default": 2, "description": "Default CPU"} ]
+}
+```
+
+Endpoint: `GET /api/extensions/contributes` returns aggregated contributes from all
+**activated** UI-capable plugins, each entry tagged with `"plugin": <name>`. The frontend
+builds command-palette entries, menu items and view panels from this data (not from
+plugin JS). `index.js` (per-plugin) still loads for plugin-specific logic.
+
 ## Paid Plugins (P3–P4)
 
 4-repo model:
